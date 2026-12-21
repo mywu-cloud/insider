@@ -15,7 +15,7 @@
 | 第一期名單 | ✅ `data/picks/2026-12.json`、`data/picks/current.json` |
 | 自動化程式（本 repo 主體） | 🟡 每日追蹤、月報選股（v2，12 月名單逐項重現）、早鳥初篩、回測統計、HTML／Excel 輸出已完成；**逐人分析（v3）待做** |
 | 每日追蹤資料 | 🟡 已回補 2026-12-18（用 MY 的 Chrome 抓的真實回應離線計算） |
-| GitHub Actions workflow | 🟡 `daily.yml`、`early.yml`、`monthly.yml`、`probe.yml` 已寫好；**境外 IP 尚未實測**（合併後手動跑 probe） |
+| GitHub Actions workflow | 🟡 `daily.yml`、`early.yml`、`monthly.yml`、`probe.yml` 已寫好；2026-12-21 probe 實測：GitHub 境外 IP 可直連全部端點 |
 | 輸出 | ✅ `site/index.html`（淺色儀表板，新增每日追蹤、回測統計分頁）、`reports/台股跌深內部人加碼精選20檔_YYYY-MM.xlsx`（LibreOffice 重算 0 錯誤） |
 | 每月 16 日 Claude 排程（雲端摘要與 Drive 交付） | 🟡 已存在，用 MY 的 Chrome 抓資料；本 repo 上線後改為讀取本 repo 的資料 |
 

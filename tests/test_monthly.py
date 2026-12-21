@@ -36,7 +36,7 @@ def test_transfer_summary_real_day():
         r["shares_total"] = int(r["shares_total"])
     s = monthly.transfer_summary(rows)
     assert s["2535"]["m"] == 3050 + 12058 and s["2535"]["nm"] == 0
-    assert s["1711"] == {"m": 0, "nm": 50, "det": "12/18 董事本人 贈與 50 張"}
+    assert s["1711"] == {"m": 0, "nm": 50, "chair_m": 0, "det": "12/18 董事本人 贈與 50 張"}
 
 
 def test_gather_pipeline_with_stubbed_sources(monkeypatch, tmp_path):

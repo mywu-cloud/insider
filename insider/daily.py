@@ -184,14 +184,22 @@ def rebuild_trades(paths: Paths, cohorts: list[dict], index: dict[str, dict]) ->
     hist = load_history(paths, before="9999-99-99")
     out = []
     for c in cohorts:
+        mp = paths.data / "monthly" / f"{c['cohort']}.json"
+        persons = {}
+        if mp.exists():
+            persons = {r["code"]: r.get("person") for r in json.loads(mp.read_text(encoding="utf-8"))["pool"] if r.get("person")}
         for p in c["picks"]:
+            pa = persons.get(p["code"]) or {}
             rows = hist.get((c["cohort"], p["code"]), [])
             by_n = {int(r["day_n"]): r for r in rows}
             base_date = p.get("base_date") or c["selected_on"]
             pl = p.get("pledge_pct") or []
             t = {"cohort": c["cohort"], "code": p["code"], "name": p["name"], "tier": p.get("tier"),
                  "score": p.get("score"), "rules_version": c.get("rules_version"), "base_date": base_date,
-                 "base_close": p["base_close"], "pattern": p.get("pattern"), "cluster_n": p.get("cluster_n"),
+                 "base_close": p["base_close"], "pattern": p.get("pattern"),
+                 "cluster_n": p.get("cluster_n") if p.get("cluster_n") is not None else pa.get("cluster_n"),
+                 "routine_share": p.get("routine_share") if p.get("routine_share") is not None else pa.get("routine_share"),
+                 "ci_share": p.get("ci_share") if p.get("ci_share") is not None else pa.get("ci_share"),
                  "pledge_up": (pl[-1] > pl[0]) if len(pl) >= 2 and None not in (pl[0], pl[-1]) else None,
                  "market_sale": any(r.get("insider_sell_flag") == "SELL" for r in rows)}
             for n in (5, 20, 60):

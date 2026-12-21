@@ -153,3 +153,51 @@ def auto_exclude(r: dict, cfg: dict | None = None) -> str:
     if r["plr"][2] - r["plr"][0] >= 5 and r.get("sell_flag") == "內部人逢高調節":
         return "設質大增且同時有大量市場賣出申報（人工剔除）"
     return ""
+
+
+RULES_V3 = "v3-person"
+
+
+def score_v3(inp: dict, pa: dict, cfg: dict | None = None) -> dict:
+    """v3：內部人面向改用逐人分析（docs/03 ① 內部人 30＝強度 12＋連續 4＋誰買群聚 6＋例行 3＋水位 5）。
+    其他四面向沿用 v2；扣分改用調整後淨增持，並加「董事長市場賣出」「CI 占比 >50%」。
+    pa：person.analyze() 的結果。v2 欄位保留在 r['v2'] 供對照。"""
+    cfg = cfg or load_cfg()
+    w = cfg["versions"][RULES_V3]["insider"]
+    pen_cfg = cfg["penalty"]
+    r = score_v2(inp, cfg)
+    r["v2"] = {"score": r["score"], "s": dict(r["s"]), "pen": dict(r["pen"]), "pattern": r["pattern"], "d_lots": r["d_lots"]}
+    d = pa["adj_lots"]
+    base, sh = r["base"], r["sh"]
+    r["adj_lots"] = d
+    r["eq_pct_adj"] = d / sh * 100 * 15 / base if d > 0 else 0.0
+    r["pattern"] = pattern_of(*pa["adj_seg"])
+    r["person"] = pa
+    s_int = clip(math.log10(1 + r["eq_pct_adj"] * 100) / math.log10(301) * w["intensity"], 0, w["intensity"])
+    s_con = {"連續加碼": w["continuity"], "單月加碼": w["continuity"] / 2, "增減互見": 0}[r["pattern"]]
+    n = pa["cluster_n"]
+    s_who = min(3, max(0.0, pa["weighted_share"]) * 3) + (3 if n >= 3 else n)
+    s_who = min(s_who, w["who_cluster"])
+    s_rt = w["routine"] / 2 if pa["opp_share"] is None else pa["opp_share"] * w["routine"]
+    s_lvl = r["s"]["lvl"]
+    pen = {k: v for k, v in r["pen"].items() if not k.startswith(("市場賣出", "增持<"))}
+    big = r["tr_m"] >= 0.5 * max(d, 1) or r["tr_m"] >= 0.005 * sh
+    if r["tr_m"] > 0:
+        pen["市場賣出申報"] = pen_cfg["market_sale_big"] if big else pen_cfg["market_sale_small"]
+    r["sell_flag"] = "內部人逢高調節" if r["tr_m"] > 0 and big else ("有市場賣出申報" if r["tr_m"] > 0 else "")
+    if inp.get("tr", {}).get("chair_m", 0) > 0:
+        pen["董事長市場賣出"] = pen_cfg["chair_market_sale"]
+    sm = pen_cfg["small_increase"]
+    thr = sm["lots_s6_s7"] if r["tier"].startswith(("S6", "S7")) else sm["lots_default"]
+    if d < thr:
+        pen[f"調整後增持<{thr}張"] = sm["pts"]
+    if pa["ci_share"] > 0.5:
+        pen["現增私募占比>50%"] = pen_cfg["ci_share_over_50"]
+    s = r["s"]
+    s.update(int=R1(s_int), con=s_con, who=R1(s_who), rt=R1(s_rt), lvl=s_lvl)
+    s.pop("lots", None)
+    s["ins"] = R1(s["int"] + s_con + s["who"] + s["rt"] + s_lvl)
+    r["pen"], r["pen_total"] = pen, sum(pen.values())
+    r["score"] = R1(s["ins"] + s["dd"] + s["fund"] + s["val"] + s["inst"] - r["pen_total"])
+    r["rules_version"] = RULES_V3
+    return r

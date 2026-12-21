@@ -279,7 +279,11 @@ def gather(run: dt.date, c: Client, paths_data: Path) -> dict:
                        "tr": trs.get(code, {"m": 0, "nm": 0, "det": ""})})
     rv_month = next((x["ym"] for x in rev.values() if x.get("ym")), "")
     q = next((x for x in eps.values() if x.get("q")), {})
+    wk_last: dict[tuple, dt.date] = {}
+    for d, _ in days:
+        wk_last[d.isocalendar()[:2]] = d
     ctx = {"months": [f"{m.month}月" for m in months],
+           "wk_labels": [f"{d.month:02d}/{d.day:02d}" for d in list(wk_last.values())[-10:]],
            "rev_month": f"{int(rv_month[-2:])} 月" if rv_month else "當月",
            "start": f"{start.month}/{start.day}", "eps_label": f"{q.get('year', '')} 年第 {q.get('q', '')} 季累計" if q else "最新季累計"}
     return {"inputs": inputs, "all_n": len(feats), "deep_n": len(deep), "reported_n": reported,

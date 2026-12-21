@@ -47,12 +47,12 @@ def parse_t187ap03(rows: list[dict]) -> dict[str, dict]:
     """公司基本資料 → {code: {'shares','capital','par'}}。實收資本額直接用欄位值（KY/TDR 面額不一定 10 元）。"""
     out = {}
     for r in rows or []:
-        code = str(_g(r, "公司代號") or "").strip()
+        code = str(_g(r, "公司代號", "SecuritiesCompanyCode") or "").strip()
         if code:
-            out[code] = {"name": str(_g(r, "公司簡稱", "公司名稱") or "").strip(),
-                         "shares": to_int(_g(r, "已發行普通股數或TDR原股發行股數")),
-                         "capital": to_int(_g(r, "實收資本額")),
-                         "par": str(_g(r, "普通股每股面額") or "").strip()}
+            out[code] = {"name": str(_g(r, "公司簡稱", "CompanyAbbreviation", "公司名稱") or "").strip(),
+                         "shares": to_int(_g(r, "已發行普通股數或TDR原股發行股數", "IssueShares")),
+                         "capital": to_int(_g(r, "實收資本額", "Paidin.Capital.NTDollars")),
+                         "par": str(_g(r, "普通股每股面額", "ParValueOfCommonStock") or "").strip()}
     return out
 
 
@@ -72,9 +72,9 @@ def parse_t187ap05(rows: list[dict]) -> dict[str, dict]:
 def parse_t187ap14(rows: list[dict]) -> dict[str, dict]:
     out = {}
     for r in rows or []:
-        code = str(_g(r, "公司代號") or "").strip()
+        code = str(_g(r, "公司代號", "SecuritiesCompanyCode") or "").strip()
         if code:
-            out[code] = {"year": str(_g(r, "年度") or ""), "q": str(_g(r, "季別") or ""),
-                         "eps": num(_g(r, "基本每股盈餘(元)")),
+            out[code] = {"year": str(_g(r, "年度", "Year") or ""), "q": str(_g(r, "季別") or ""),
+                         "eps": num(_g(r, "基本每股盈餘(元)", "基本每股盈餘")),
                          "rev": to_int(_g(r, "營業收入")), "op": to_int(_g(r, "營業利益"))}
     return out

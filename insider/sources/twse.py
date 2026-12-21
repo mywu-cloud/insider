@@ -26,6 +26,7 @@ def parse_mi_index(j: dict) -> dict | None:
     t = max(px_tables, key=lambda t: len(t.get("data") or []))
     f = t["fields"]
     i = {k: f.index(k) for k in ("證券代號", "證券名稱", "成交股數", "開盤價", "最高價", "最低價", "收盤價", "漲跌(+/-)", "漲跌價差")}
+    i_amt = f.index("成交金額") if "成交金額" in f else None
     i_pe = f.index("本益比") if "本益比" in f else None
     prices = {}
     for r in t.get("data") or []:
@@ -48,6 +49,7 @@ def parse_mi_index(j: dict) -> dict | None:
             "chg_pct": round(chg / prev * 100, 2) if prev else None,
             "vol_lots": None if num(r[i["成交股數"]]) is None else round(num(r[i["成交股數"]]) / 1000),
             "pe": num(r[i_pe]) if i_pe is not None else None,
+            "amt_wan": (None if i_amt is None or num(r[i_amt]) is None else round(num(r[i_amt]) / 1e4, 1)),
         }
     taiex = None
     for tt in j["tables"]:

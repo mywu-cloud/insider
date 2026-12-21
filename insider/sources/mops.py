@@ -59,12 +59,12 @@ def is_market_sale(method: str) -> bool:
 
 
 def parse_t56sb12(html: str) -> list[dict]:
-    """解析 18 欄資料列；排除撤銷／取消／更正。轉讓股數＝預定轉讓總股數(自有＋信託)。"""
+    """解析 18 欄（上市 SY）或 17 欄（上櫃 OY）資料列；前 17 欄相同。排除撤銷／取消／更正。轉讓股數＝預定轉讓總股數(自有＋信託)。"""
     soup = BeautifulSoup(html or "", "lxml")
     out = []
     for tr in soup.find_all("tr"):
         cells = [" ".join(td.get_text(" ", strip=True).split()) for td in tr.find_all(["td", "th"], recursive=False)]
-        if len(cells) != 18 or tr.find("th", recursive=False):
+        if len(cells) not in (17, 18) or tr.find("th", recursive=False):   # 上市 18 欄、上櫃 17 欄（無「是否申報持股未完成轉讓」）
             continue
         status = cells[0]
         if any(k in status for k in CANCEL_KEYS):

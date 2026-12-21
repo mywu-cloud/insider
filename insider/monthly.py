@@ -24,7 +24,8 @@ import yaml
 from . import DISCLAIMER
 from .analysis import holdings, prototype_io, scoring, texts
 from .http import Client, FetchError
-from .sources import mops, openapi, twse
+from .markets import MARKETS, cohort_id, current_name, market_of, screen
+from .sources import mops, openapi, tpex, twse
 from .util import DATA, ROOT, now_tw, parse_date, roc_year
 
 log = logging.getLogger("insider.monthly")
@@ -133,19 +134,42 @@ def build_doc(cohort: str, run: dt.date, base_date: str, months: list[str], wind
 
 
 # ---------------- 資料蒐集（連網／raw） ----------------
-def trading_days(c: Client, start: dt.date, end: dt.date) -> list[tuple[dt.date, dict]]:
-    out, d = [], start
+def day_quotes(c: Client, d: dt.date, market: str = "L") -> dict | None:
+    if market == "O":
+        return tpex.parse_quotes(tpex.fetch_quotes(c, d))
+    return twse.parse_mi_index(twse.fetch_mi_index(c, d))
+
+
+def day_insti(c: Client, d: dt.date, market: str = "L") -> dict | None:
+    if market == "O":
+        return tpex.parse_insti(tpex.fetch_insti(c, d))
+    return twse.parse_t86(twse.fetch_t86(c, d))
+
+
+def trading_days(c: Client, start: dt.date, end: dt.date, market: str = "L") -> list[tuple[dt.date, dict]]:
+    """區間內交易日收盤行情。回應為空＝休市；連線失敗會在最後重試一輪，仍失敗就中止
+    （不可把抓不到的交易日當成休市，否則回落幅度與日均量會失真）。"""
+    out, failed, d = {}, [], start
     while d <= end:
         if d.weekday() < 5:
             try:
-                mi = twse.parse_mi_index(twse.fetch_mi_index(c, d))
+                mi = day_quotes(c, d, market)
+                if mi:
+                    out[d] = mi
             except FetchError as e:
-                log.warning("%s MI_INDEX 失敗：%s", d, e)
-                mi = None
-            if mi:
-                out.append((d, mi))
+                if getattr(c, "offline", False):
+                    log.info("%s 離線無資料，視為休市", d)
+                else:
+                    log.warning("%s 收盤行情失敗，稍後重試：%s", d, e)
+                    failed.append(d)
         d += dt.timedelta(days=1)
-    return out
+    if failed:
+        c.sleep(60)
+        for d in failed:
+            mi = day_quotes(c, d, market)  # 再失敗就拋出 FetchError，本市場月報中止
+            if mi:
+                out[d] = mi
+    return sorted(out.items())
 
 
 def price_features(days: list[tuple[dt.date, dict]], t86s: dict[dt.date, dict]) -> dict[str, dict]:
@@ -160,6 +184,7 @@ def price_features(days: list[tuple[dt.date, dict]], t86s: dict[dt.date, dict]) 
         first, last = series[0][1], series[-1][1]
         hi = max((q["high"] or q["close"]) for _, q in series)
         vols = [q["vol_lots"] or 0 for _, q in series]
+        amts = [q.get("amt_wan") for _, q in series if q.get("amt_wan") is not None]
         f_all = sum((t86s.get(d) or {}).get(code, {}).get("foreign_lots") or 0 for d, _ in series)
         i_all = sum((t86s.get(d) or {}).get(code, {}).get("trust_lots") or 0 for d, _ in series)
         f10 = sum((t86s.get(d) or {}).get(code, {}).get("foreign_lots") or 0 for d in last10)
@@ -170,11 +195,12 @@ def price_features(days: list[tuple[dt.date, dict]], t86s: dict[dt.date, dict]) 
         feats[code] = {"code": code, "name": last["name"], "close": last["close"],
                        "ch2m": round((last["close"] / first["close"] - 1) * 100, 1),
                        "dd": round((last["close"] / hi - 1) * 100, 1), "vol": round(sum(vols) / len(vols)),
+                       "amt": round(sum(amts) / len(amts)) if amts else None,
                        "f2m": f_all, "i2m": i_all, "f10": f10, "i10": i10, "wk": list(wk.values())[-10:]}
     return feats
 
 
-def load_transfers(c: Client, paths_data: Path, start: dt.date, end: dt.date) -> list[dict]:
+def load_transfers(c: Client, paths_data: Path, start: dt.date, end: dt.date, market: str = "L") -> list[dict]:
     rows, d = [], start
     tdir = paths_data / "transfers"
     while d <= end:
@@ -183,12 +209,14 @@ def load_transfers(c: Client, paths_data: Path, start: dt.date, end: dt.date) ->
             if p.exists():
                 with p.open(encoding="utf-8") as f:
                     for r in csv.DictReader(f):
+                        if (r.get("market") or "L") != market:
+                            continue
                         r["market_sale"] = r["market_sale"] == "true"
                         r["shares_total"] = int(r["shares_total"] or 0)
                         rows.append(r)
             else:
                 try:
-                    rows += mops.parse_t56sb12(mops.fetch_t56sb12(c, d))
+                    rows += mops.parse_t56sb12(mops.fetch_t56sb12(c, d, report=MARKETS[market]["report"]))
                 except FetchError as e:
                     log.warning("%s 轉讓日報失敗：%s", d, e)
         d += dt.timedelta(days=1)
@@ -246,24 +274,41 @@ def load_events() -> dict:
     return (yaml.safe_load(p.read_text(encoding="utf-8")) or {}) if p.exists() else {}
 
 
-def xr_events(paths_data: Path) -> dict[tuple, dict]:
+def xr_events(paths_data: Path, market: str = "L") -> dict[tuple, dict]:
     """(代號, 'YYYY-MM') → 除權事件。除權日所在月與次月都算（新股約除權後一個月內撥入，可能落在次月月報）。
     來源：data/events/twt49u_*.json。"""
     out: dict[tuple, dict] = {}
-    for p in sorted((paths_data / "events").glob("twt49u_*.json")):
-        for e in twse.parse_twt49u_xr(json.loads(p.read_text(encoding="utf-8"))):
+    pat, parse = ("tpex_exright_*.json", tpex.parse_exright_xr) if market == "O" else ("twt49u_*.json", twse.parse_twt49u_xr)
+    for p in sorted((paths_data / "events").glob(pat)):
+        for e in parse(json.loads(p.read_text(encoding="utf-8"))):
+            if not e.get("date"):
+                continue
             d = dt.date.fromisoformat(e["date"])
             for m in (d.replace(day=1), month_add(d, 1)):
                 out.setdefault((e["code"], m.strftime("%Y-%m")), e)
     return out
 
 
-def person_inputs(paths_data: Path, code: str, months: list[dt.date], run: dt.date) -> dict | None:
+def ensure_events(c: Client, paths_data: Path, start: dt.date, end: dt.date, market: str = "L"):
+    """確保 data/events 有涵蓋 start～end 的除權息資料（上市 TWT49U、上櫃 exDailyQ）。"""
+    ev = paths_data / "events"
+    ev.mkdir(parents=True, exist_ok=True)
+    name = f"{'tpex_exright' if market == 'O' else 'twt49u'}_{start:%Y%m}_{end:%Y%m}.json"
+    if (ev / name).exists():
+        return
+    try:
+        j = tpex.fetch_exright(c, start, end) if market == "O" else twse.fetch_twt49u(c, start, end)
+        (ev / name).write_text(json.dumps(j, ensure_ascii=False), encoding="utf-8")
+    except FetchError as e:
+        log.warning("除權息資料失敗（%s）：%s", market, e)
+
+
+def person_inputs(paths_data: Path, code: str, months: list[dt.date], run: dt.date, market: str = "L") -> dict | None:
     """逐人分析的輸入：[M0, Mm, M1] 逐人列、兩次轉換的配股率與現增事件、M1 往前 12 個月歷史。"""
     series = [load_person_rows(paths_data, code, m) for m in months]
     if any(x is None for x in series):
         return None
-    xr = xr_events(paths_data)
+    xr = xr_events(paths_data, market)
     ev = load_events().get("ci", {})
     hist = [load_person_rows(paths_data, code, month_add(months[2], -k)) for k in range(11, -1, -1)]
     key = lambda m: m.strftime("%Y-%m")
@@ -271,25 +316,32 @@ def person_inputs(paths_data: Path, code: str, months: list[dt.date], run: dt.da
             "ci": [key(m) in [str(x["month"]) for x in ev.get(code, [])] for m in months[1:]], "history": hist}
 
 
-def gather(run: dt.date, c: Client, paths_data: Path) -> dict:
+def gather(run: dt.date, c: Client, paths_data: Path, market: str = "L") -> dict:
     months = insider_months(run)
     start = window_start(run)
-    days = trading_days(c, start, run)
+    days = trading_days(c, start, run, market)
     if not days:
         raise FetchError("股價區間內沒有任何交易日資料")
     end_day = days[-1][0]
     t86s = {}
     for d, _ in days:
         try:
-            t86s[d] = twse.parse_t86(twse.fetch_t86(c, d)) or {}
+            t86s[d] = day_insti(c, d, market) or {}
         except FetchError as e:
             log.warning("%s T86 失敗：%s", d, e)
     feats = price_features(days, t86s)
-    scr = yaml.safe_load(open(ROOT / "config/scoring.yaml", encoding="utf-8"))["screen"]
-    deep = {k: v for k, v in feats.items() if v["dd"] <= scr["drawdown_max"] and v["vol"] >= scr["avg_vol_min_lots"]}
+    scr = screen(market)
+    deep = {k: v for k, v in feats.items() if v["dd"] <= scr["drawdown_max"] and v["vol"] >= scr["avg_vol_min_lots"]
+            and (not scr.get("avg_amt_min_wan") or (v.get("amt") or 0) >= scr["avg_amt_min_wan"])}
     log.info("全部 %d → 跌深 %d", len(feats), len(deep))
 
-    latest = openapi.parse_t187ap11(openapi.fetch(c, "t187ap11_L", run.isoformat()))
+    oa = (lambda n: tpex.fetch_openapi(c, n, run.isoformat())) if market == "O" else \
+         (lambda n: openapi.fetch(c, f"{n}_L", run.isoformat()))
+    try:  # 最新期董監持股只是加速用；抓不到就全部改查觀測站 stapap1
+        latest = openapi.parse_t187ap11(oa("t187ap11"))
+    except FetchError as e:
+        log.warning("董監持股 OpenAPI 失敗，改用觀測站逐家查詢：%s", e)
+        latest = None
     cand, reported = {}, 0
     for code in sorted(deep):
         h1 = insider_month(c, code, months[2], latest, paths_data)
@@ -307,11 +359,12 @@ def gather(run: dt.date, c: Client, paths_data: Path) -> dict:
             if load_person_rows(paths_data, code, ym) is None:
                 insider_month(c, code, ym, latest, paths_data)
 
-    basic = openapi.parse_t187ap03(openapi.fetch(c, "t187ap03_L", run.isoformat()))
-    rev = openapi.parse_t187ap05(openapi.fetch(c, "t187ap05_L", run.isoformat()))
-    eps = openapi.parse_t187ap14(openapi.fetch(c, "t187ap14_L", run.isoformat()))
-    bw = twse.parse_bwibbu(twse.fetch_bwibbu(c, end_day)) or {}
-    trs = transfer_summary(load_transfers(c, paths_data, start, run))
+    basic = openapi.parse_t187ap03(oa("t187ap03"))
+    rev = openapi.parse_t187ap05(oa("t187ap05"))
+    eps = openapi.parse_t187ap14(oa("t187ap14"))
+    bw = (tpex.parse_pe(tpex.fetch_pe(c, end_day)) if market == "O" else twse.parse_bwibbu(twse.fetch_bwibbu(c, end_day))) or {}
+    trs = transfer_summary(load_transfers(c, paths_data, start, run, market))
+    ensure_events(c, paths_data, hist_months[0], month_add(months[2], 1) - dt.timedelta(days=1), market)
 
     inputs, missing = [], []
     for code in sorted(cand):
@@ -337,8 +390,8 @@ def gather(run: dt.date, c: Client, paths_data: Path) -> dict:
            "wk_labels": [f"{d.month:02d}/{d.day:02d}" for d in list(wk_last.values())[-10:]],
            "rev_month": f"{int(rv_month[-2:])} 月" if rv_month else "當月",
            "start": f"{start.month}/{start.day}", "eps_label": f"{q.get('year', '')} 年第 {q.get('q', '')} 季累計" if q else "最新季累計"}
-    person_in = {code: person_inputs(paths_data, code, months, run) for code in sorted(cand)}
-    return {"inputs": inputs, "person": person_in, "all_n": len(feats), "deep_n": len(deep), "reported_n": reported,
+    person_in = {code: person_inputs(paths_data, code, months, run, market) for code in sorted(cand)}
+    return {"market": market, "inputs": inputs, "person": person_in, "all_n": len(feats), "deep_n": len(deep), "reported_n": reported,
             "missing": missing, "ctx": ctx,
             "months": [roc_ym(m) for m in months], "window": [start.isoformat(), end_day.isoformat()],
             "base_date": end_day.isoformat()}
@@ -377,15 +430,22 @@ def score_all(g: dict, active: str | None = None) -> tuple[list[dict], str, dict
 
 
 def run(g: dict, cohort: str, run_date: dt.date, paths_data: Path, force=False, dry=False, active=None) -> dict:
+    """cohort：月份「YYYY-MM」；上櫃（g['market']=='O'）期別自動加「-otc」，檔名與名單分開。"""
+    market = g.get("market", "L")
+    cohort = cohort_id(cohort[:7], market)
+    n_picks = screen(market)["n_picks"]
     scored, rules, rinfo = score_all(g, active)
-    res = select(scored, n=20)
+    res = select(scored, n=n_picks)
     funnel = funnel_stats(res, all_n=g["all_n"], deep_n=g["deep_n"])
     prev = None
-    prevs = sorted(p for p in (paths_data / "picks").glob("????-??.json") if p.stem < cohort)
+    prevs = sorted(p for p in (paths_data / "picks").glob("????-??*.json")
+                   if market_of(p.stem) == market and p.stem < cohort and not p.stem.startswith("current"))
     if prevs:
         prev = json.loads(prevs[-1].read_text(encoding="utf-8"))
     doc, full = build_doc(cohort, run_date, g["base_date"], g["months"], g["window"], res, funnel, g["ctx"], prev, rules)
     full["rules"] = rinfo
+    full["market"] = doc["market"] = market
+    full["screen"] = doc["screen"] = screen(market)
     full["missing"] = g.get("missing", [])
     early_p = paths_data / "early" / f"{cohort}.json"
     if early_p.exists():
@@ -397,14 +457,14 @@ def run(g: dict, cohort: str, run_date: dt.date, paths_data: Path, force=False, 
                               "reported": e["reported"], "deep": e["deep"]}
     shadow = None
     if rules == scoring.RULES_V3:
-        shadow = shadow_v2_doc(g, cohort, run_date, prev)
+        shadow = shadow_v2_doc(g, cohort, run_date, prev, n_picks)
     if dry:
         return {"doc": doc, "full": full, "shadow": shadow}
     out = paths_data / "picks" / f"{cohort}.json"
     if out.exists() and not force:
         raise SystemExit(f"{out} 已發布，不覆寫（需要時加 --force）")
     out.write_text(json.dumps(doc, ensure_ascii=False, indent=1), encoding="utf-8")
-    (paths_data / "picks" / "current.json").write_text(json.dumps(doc, ensure_ascii=False, indent=1), encoding="utf-8")
+    (paths_data / "picks" / current_name(market)).write_text(json.dumps(doc, ensure_ascii=False, indent=1), encoding="utf-8")
     if shadow:
         sp = paths_data / "shadow" / f"{cohort}_v2.json"
         sp.parent.mkdir(parents=True, exist_ok=True)
@@ -415,13 +475,14 @@ def run(g: dict, cohort: str, run_date: dt.date, paths_data: Path, force=False, 
     return {"doc": doc, "full": full, "shadow": shadow}
 
 
-def shadow_v2_doc(g: dict, cohort: str, run_date: dt.date, prev: dict | None) -> dict:
-    """v3 為正式版時，另存 v2 前 20 名為對照名單（期別「YYYY-MM-v2」），只用於每日追蹤與回測比較，不對外發布。"""
-    res = select([scoring.score_v2(x) for x in g["inputs"]], n=20)
+def shadow_v2_doc(g: dict, cohort: str, run_date: dt.date, prev: dict | None, n: int = 20) -> dict:
+    """v3 為正式版時，另存 v2 前 n 名為對照名單（期別「<期別>-v2」），只用於每日追蹤與回測比較，不對外發布。"""
+    res = select([scoring.score_v2(x) for x in g["inputs"]], n=n)
     f = funnel_stats(res, all_n=g["all_n"], deep_n=g["deep_n"])
     doc, _ = build_doc(cohort + "-v2", run_date, g["base_date"], g["months"], g["window"], res, f, g["ctx"], None,
                        scoring.RULES_VERSION)
     doc["shadow"] = True
+    doc["market"] = g.get("market", "L")
     doc["note"] = "v2 對照名單：僅供回測比較，非正式選股"
     return doc
 
@@ -437,6 +498,7 @@ def main(argv=None) -> int:
     ap.add_argument("--force", action="store_true")
     ap.add_argument("--data-dir", default=str(DATA))
     ap.add_argument("--rules", help="覆寫 config 的 active 版本（v2-2026-12-18／v3-person）")
+    ap.add_argument("--market", default="all", choices=["L", "O", "all"], help="L＝上市、O＝上櫃、all＝兩者依序（預設）")
     a = ap.parse_args(argv)
     logging.basicConfig(level=logging.INFO, format="%(message)s")
     run_date = parse_date(a.date) if a.date else now_tw().date()
@@ -446,15 +508,28 @@ def main(argv=None) -> int:
         g = {"inputs": prototype_io.load(a.prototype), "all_n": 1078, "deep_n": 290, "base_date": "2026-12-17",
              "months": ["115/09", "115/10", "115/11"], "window": ["2026-10-16", "2026-12-17"],
              "ctx": {"months": ["9月", "10月", "11月"], "rev_month": "11 月", "start": "10/16", "eps_label": "前三季"}}
-    else:
-        c = Client(raw_dir=Path(a.raw_dir) if a.raw_dir else None, offline=a.offline,
-                   save_dir=paths_data / "raw" / "monthly" / cohort)
-        g = gather(run_date, c, paths_data)
-    out = run(g, cohort, run_date, paths_data, force=a.force, dry=a.dry_run, active=a.rules)
+        out = run(g, cohort, run_date, paths_data, force=a.force, dry=a.dry_run, active=a.rules)
+        _print(out)
+        return 0
+    rc = 0
+    for m in (["L", "O"] if a.market == "all" else [a.market]):
+        # 兩個市場各自執行；一邊失敗不影響另一邊
+        try:
+            c = Client(raw_dir=Path(a.raw_dir) if a.raw_dir else None, offline=a.offline,
+                       save_dir=paths_data / "raw" / "monthly" / cohort_id(cohort, m))
+            g = gather(run_date, c, paths_data, m)
+            print(f"== {MARKETS[m]['name']}")
+            _print(run(g, cohort, run_date, paths_data, force=a.force, dry=a.dry_run, active=a.rules))
+        except (FetchError, SystemExit) as e:
+            print(f"== {MARKETS[m]['name']} 失敗：{e}")
+            rc = 1
+    return rc
+
+
+def _print(out: dict):
     for p in out["doc"]["picks"]:
         print(p["rank"], p["code"], p["name"], p["score"], p["pattern"], p["tier"])
     print(json.dumps(out["doc"]["funnel"], ensure_ascii=False))
-    return 0
 
 
 if __name__ == "__main__":

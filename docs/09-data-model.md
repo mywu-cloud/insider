@@ -10,8 +10,10 @@ config/
   tiers.yaml                 規模級距、base、合理區間
   scoring.yaml               配分、門檻、扣分（v2、v3 兩版）
 data/
-  picks/YYYY-MM.json         每期正式名單（不可覆寫已發布期）
-  picks/current.json         當期名單（複本）
+  picks/YYYY-MM.json         上市每期正式名單（不可覆寫已發布期）
+  picks/YYYY-MM-otc.json     上櫃每期正式名單
+  picks/current.json         上市當期名單（複本）；上櫃為 current-otc.json
+  events/                    除權息資料（上市 twt49u_*.json、上櫃 tpex_exright_*.json）
   shadow/YYYY-MM_v2.json     v3 正式期間的 v2 對照名單（期別 YYYY-MM-v2，只供追蹤與回測比較）
   monthly/YYYY-MM.json       完整候選池報告（含逐人分析、v2/v3 對照分數）
   early/YYYY-MM.json         早鳥預覽
@@ -22,7 +24,8 @@ data/
   backtest/trades.csv        回測交易紀錄
   raw/                       其他原始回應快取（gitignore 大檔）
 reports/                     Excel、backtest_summary.json
-site/index.html              儀表板
+site/index.html              上市儀表板（site/otc/index.html 為上櫃）；各自 downloads/
+index.html                   Cloudflare Pages 首頁，導向 site/
 logs/
 reference/                   2026-12 原型與樣本輸出（唯讀）
 tests/fixtures/              各端點真實回應樣本

@@ -53,7 +53,7 @@ def load_trades(path: Path) -> list[dict]:
 def load_drawdowns(data: Path) -> dict[tuple, float]:
     """(cohort, code) → 入選時自高點回落%（來自 data/monthly/YYYY-MM.json）。"""
     out = {}
-    for p in sorted((data / "monthly").glob("????-??.json")):
+    for p in sorted((data / "monthly").glob("????-??*.json")):
         full = json.loads(p.read_text(encoding="utf-8"))
         for r in full.get("pool", []):
             if r.get("picked"):
@@ -78,8 +78,8 @@ def groups(trades: list[dict], dd: dict) -> dict[str, dict[str, callable]]:
                  "無": lambda t: t.get("pledge_up") != "true" and t.get("market_sale") != "true"},
         "規模": {"S1–S3": lambda t: tier(t) in ("S1", "S2", "S3"), "S4–S5": lambda t: tier(t) in ("S4", "S5"),
                "S6–S7": lambda t: tier(t) in ("S6", "S7")},
-        "分數": {"前 10 名": lambda t: rank_in_cohort[(t["cohort"], t["code"])] <= 10,
-               "後 10 名": lambda t: rank_in_cohort[(t["cohort"], t["code"])] > 10},
+        "分數": {"前半（分數較高）": lambda t: rank_in_cohort[(t["cohort"], t["code"])] <= len(by_c[t["cohort"]]) / 2,
+               "後半": lambda t: rank_in_cohort[(t["cohort"], t["code"])] > len(by_c[t["cohort"]]) / 2},
         "跌深": {"回落 18–30%": lambda t: (dd.get((t["cohort"], t["code"])) or 0) > -30 and dd.get((t["cohort"], t["code"])) is not None,
                "回落 >30%": lambda t: (dd.get((t["cohort"], t["code"])) or 0) <= -30},
     }
@@ -94,8 +94,23 @@ def groups(trades: list[dict], dd: dict) -> dict[str, dict[str, callable]]:
 
 
 def summarize(data: Path = DATA, reports: Path | None = None) -> dict:
+    """上市、上櫃分開統計：reports/backtest_summary.json（上市）、reports/backtest_summary-otc.json（上櫃）。回傳上市結果。"""
+    from .markets import market_of
     reports = reports or data.parent / "reports"
-    all_trades = load_trades(data / "backtest/trades.csv")
+    everything = load_trades(data / "backtest/trades.csv")
+    out = None
+    for m, fname in (("L", "backtest_summary.json"), ("O", "backtest_summary-otc.json")):
+        subset = [t for t in everything if market_of(t["cohort"]) == m]
+        if m == "O" and not subset:
+            continue
+        res = _summarize(subset, data, m)
+        reports.mkdir(parents=True, exist_ok=True)
+        (reports / fname).write_text(json.dumps(res, ensure_ascii=False, indent=1), encoding="utf-8")
+        out = out or res
+    return out
+
+
+def _summarize(all_trades: list[dict], data: Path, market: str) -> dict:
     is_shadow = lambda t: t["cohort"].endswith("-v2")
     trades = [t for t in all_trades if not is_shadow(t)]      # 正式名單
     shadow = [t for t in all_trades if is_shadow(t)]          # v2 對照名單
@@ -112,7 +127,7 @@ def summarize(data: Path = DATA, reports: Path | None = None) -> dict:
         out["60d_with_stop"] = stats(ws, [])
         return out
 
-    summary = {"generated_at": now_tw().isoformat(timespec="seconds"), "trades": len(trades),
+    summary = {"generated_at": now_tw().isoformat(timespec="seconds"), "market": market, "trades": len(trades),
                "open": sum(t["status"] == "open" for t in trades), "closed": sum(t["status"] == "closed" for t in trades),
                "cohorts": sorted({t["cohort"] for t in trades}), "overall": block(trades), "groups": {},
                "principle": "樣本少於 30 只列數字不下結論；累積 6～12 期後才提出規則檢討建議，是否調整由 MY 決定。",
@@ -126,9 +141,7 @@ def summarize(data: Path = DATA, reports: Path | None = None) -> dict:
         sc = {t["cohort"].removesuffix("-v2") for t in shadow}
         summary["groups"]["版本對照（同期）"] = {
             "正式（v3）": block([t for t in trades if t["cohort"] in sc]),
-            "對照（v2 前 20 名）": block(shadow)}
-    reports.mkdir(parents=True, exist_ok=True)
-    (reports / "backtest_summary.json").write_text(json.dumps(summary, ensure_ascii=False, indent=1), encoding="utf-8")
+            "對照（v2 同檔數）": block(shadow)}
     return summary
 
 

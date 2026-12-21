@@ -78,6 +78,20 @@ run=&step=2&year=115&month=12&day=16&report=SY&firstin=true
 - 優先用 C1 的「人名清單差異」判斷改選與代表人改派（不需額外資料）。
 - 現增／私募：觀測站重大訊息全文檢索（關鍵字：現金增資、私募、定價、認股基準日），或「股權變動」相關彙總表。找到端點後補進本文件。
 
+
+## E. 證券櫃檯買賣中心（上櫃，2026-12-21 以 GitHub Actions 實測）
+> 新版網站 `www.tpex.org.tw/www/zh-tw/...` 為主；回應 `stat` 為小寫「ok」。程式：`insider/sources/tpex.py`，fixture：`tests/fixtures/tpex/`。
+
+| 資料 | 端點 | 重點 |
+|---|---|---|
+| 每日收盤行情 | `GET /www/zh-tw/afterTrading/otc?date=YYYY/MM/DD&type=EW&response=json` | `tables[0]`「上櫃股票每日收盤行情(不含定價)」約 1,024 列；欄位：代號、名稱、收盤、漲跌（自帶 ±）、開盤、最高、最低、成交股數、成交金額(元)、成交筆數…、發行股數。舊版 `stk_quote_result.php` 會逾時、`dailyQ` 回 404 |
+| 三大法人 | `GET /www/zh-tw/insti/dailyTrade?type=Daily&sect=EW&date=YYYY/MM/DD&response=json` | 24 欄：外資（不含外資自營商）買賣超＝第 4 欄、投信買賣超＝第 13 欄（股） |
+| 本益比／殖利率／淨值比 | `GET /web/stock/aftertrading/peratio_analysis/pera_result.php?l=zh-tw&d=民國年/MM/DD&o=json` | 股票代號、公司名稱、本益比、每股股利、股利年度、殖利率(%)、股價淨值比。新版 `peQryDate` 會逾時 |
+| 櫃買指數 | `GET /www/zh-tw/indexInfo/inx?date=YYYY/MM/DD&response=json` | 回傳整月：日期、開市、最高、最低、收市、漲/跌 |
+| 除權除息計算結果 | `GET /www/zh-tw/bulletin/exDailyQ?startDate=YYYY/MM/DD&endDate=YYYY/MM/DD&response=json` | 有 **每仟股無償配股**、**現金增資股數**、**現金增資認購價**、**按持股比例仟股認購** → 配股／現增可直接判斷 |
+| OpenAPI（最新期） | `/openapi/v1/mopsfin_t187ap11_O`（董監持股，中文欄名同上市）、`mopsfin_t187ap05_O`（月營收）、`mopsfin_t187ap14_O`（EPS：`Year`、`季別`、`SecuritiesCompanyCode`、`基本每股盈餘`、`營業收入`、`營業利益`）、`mopsfin_t187ap03_O`（`IssueShares`、`Paidin.Capital.NTDollars`） | 只有最新期 |
+| 董監事持股（歷史） | 觀測站 stapap1（同 C1，上櫃公司代號可直接查） | 實測 5483 中美晶 115/11 正常 |
+| 持股轉讓日報 | 觀測站 ajax_t56sb12，`report=OY` | 資料列 **17 欄**（無「是否申報持股未完成轉讓」），前 17 欄與上市相同；`OT`、`OTC`、`OR` 回「無持股未轉讓之情形」 |
 ## D. 已知陷阱
 1. 觀測站 WAF：見上。被擋頁面關鍵字「因為安全性考量」。
 2. 董監持股率 >100%：法人在多個職稱重複出現。逐人分析時以（姓名）去重再加總。

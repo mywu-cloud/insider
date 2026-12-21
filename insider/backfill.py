@@ -57,6 +57,7 @@ def main(argv=None) -> int:
     ap.add_argument("--from", dest="ym_from", help="起始民國年月 115/01")
     ap.add_argument("--to", dest="ym_to", help="結束民國年月 115/11")
     ap.add_argument("--data-dir", default=str(DATA))
+    ap.add_argument("--market", default="L", choices=["L", "O"], help="除權息資料來源：L＝TWT49U、O＝櫃買 exDailyQ")
     a = ap.parse_args(argv)
     logging.basicConfig(level=logging.INFO, format="%(message)s")
     data = Path(a.data_dir)
@@ -65,7 +66,7 @@ def main(argv=None) -> int:
     if a.cohort:
         full = json.loads((data / "monthly" / f"{a.cohort}.json").read_text(encoding="utf-8"))
         codes += [r["code"] for r in full["pool"]]
-        y, m = map(int, a.cohort.split("-"))
+        y, m = map(int, a.cohort[:7].split("-"))
         end = insider_months(dt.date(y, m, 16))[2]
     if a.codes:
         codes += [x.strip() for x in a.codes.split(",") if x.strip()]
@@ -86,15 +87,8 @@ def main(argv=None) -> int:
             r = fetch_month(c, data, code, ym)
             stat[r] = stat.get(r, 0) + 1
     # 除權除息（配股率），涵蓋整段月份
-    ev = data / "events"
-    ev.mkdir(parents=True, exist_ok=True)
-    s, e = months[0], month_add(months[-1], 1) - dt.timedelta(days=1)
-    try:
-        j = twse.fetch_twt49u(c, s, e)
-        (ev / f"twt49u_{s:%Y%m}_{e:%Y%m}.json").write_text(json.dumps(j, ensure_ascii=False), encoding="utf-8")
-        stat["twt49u_rows"] = len(j.get("data") or [])
-    except FetchError as ex:
-        log.warning("TWT49U 失敗：%s", ex)
+    from .monthly import ensure_events
+    ensure_events(c, data, months[0], month_add(months[-1], 1) - dt.timedelta(days=1), a.market)
     print(json.dumps(stat, ensure_ascii=False))
     return 0
 

@@ -19,7 +19,7 @@ concurrency:
 jobs:
   early:
     runs-on: ubuntu-latest
-    timeout-minutes: 120      # 觀測站須單執行緒慢速查詢（約 600 次 × 1.3 秒）
+    timeout-minutes: 240      # 上市＋上櫃依序執行；觀測站須單執行緒慢速查詢（每筆 ≥1.3 秒）
     env:
       TZ: Asia/Taipei
     steps:
@@ -34,11 +34,12 @@ jobs:
           args=""
           [ -n "${{ inputs.date }}" ] && args="$args --date ${{ inputs.date }}"
           python -m insider.early $args | tee run.txt
-      - name: 提交資料
+      - name: 提交資料（一個市場失敗時，另一個市場的結果仍會提交）
+        if: always()
         run: |
           git config user.name "insider-bot"
           git config user.email "41898282+github-actions[bot]@users.noreply.github.com"
-          git add data/early data/insider data/transfers logs || true
+          git add data/early data/insider data/events data/transfers logs || true
           if git diff --cached --quiet; then echo "無變更"; exit 0; fi
           cohort=$(date +%Y-%m)
           git commit -m "data: ${cohort} 早鳥初篩"

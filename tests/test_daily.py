@@ -110,7 +110,7 @@ def test_backtest_summary(tmp_path):
     o = s["overall"]["5d"]
     assert o["n"] == 12 and o["note"] == "樣本不足" and o["win_rate"] == round(6 / 12, 4)
     assert abs(o["mean"] - sum((i - 5) / 100 for i in range(12)) / 12) < 1e-9
-    assert s["groups"]["分數"]["前 10 名"]["5d"]["n"] == 10
+    assert s["groups"]["分數"]["前半（分數較高）"]["5d"]["n"] == 6
     assert s["groups"]["風險訊號"]["有設質上升或市場賣出"]["5d"]["n"] == 1
     assert s["groups"]["群聚"].startswith("資料暫缺")
     assert s["overall"]["20d"] == {"n": 0}

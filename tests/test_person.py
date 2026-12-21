@@ -135,3 +135,14 @@ def test_v3_active_writes_v2_shadow_and_daily_tracks_both(tmp_path):
     assert cohorts == {"2026-12", "2026-12-v2"}
     s = json.loads((tmp_path / "reports/backtest_summary.json").read_text(encoding="utf-8"))
     assert s["trades"] == 20 and "版本對照（同期）" in s["groups"]
+
+
+def test_otc_exact_stock_dividend_and_subscription():
+    """上櫃除權息表直接給配股率／認購率：配股部分扣除，其餘在現增事件月視為認購。"""
+    prev = R(("董事長本人", "甲", 1000), ("董事本人", "乙", 500))
+    cur = R(("董事長本人", "甲", 1060), ("董事本人", "乙", 600))
+    t = person.classify(prev, cur, xr_event={"kind": "除權息", "stock_ratio": 0.06, "sub_ratio": 0.0})
+    src = {m.name: m.src for m in t["moves"]}
+    assert src["甲"] == {"XR": 60_000} and src["乙"] == {"XR": 30_000, "BUY": 70_000}
+    t = person.classify(prev, cur, xr_event={"kind": "除權", "stock_ratio": 0.0, "sub_ratio": 0.17})
+    assert all(set(m.src) == {"CI"} for m in t["moves"])

@@ -23,7 +23,8 @@ import time
 from pathlib import Path
 
 from .http import Client, FetchError
-from .sources import mops, twse
+from .markets import MARKETS, market_of
+from .sources import mops, tpex, twse
 from .util import DATA, now_tw, parse_date
 
 log = logging.getLogger("insider.daily")
@@ -31,12 +32,12 @@ log = logging.getLogger("insider.daily")
 TRACK_DAYS = 60
 STOP_RATIO, WATCH_RATIO = 0.90, 0.95
 
-DAILY_FIELDS = ["date", "code", "name", "cohort", "open", "high", "low", "close", "chg", "chg_pct",
+DAILY_FIELDS = ["date", "code", "name", "cohort", "market", "bench", "open", "high", "low", "close", "chg", "chg_pct",
                 "vol_lots", "foreign_lots", "trust_lots", "base_close", "base_date", "cum_ret",
                 "taiex_cum_ret", "excess_ret", "day_n", "max_ret", "min_ret", "stop_flag",
                 "insider_sell_flag", "note"]
-INDEX_FIELDS = ["date", "taiex_close", "taiex_chg_pct"]
-TRANSFER_FIELDS = ["date", "code", "name", "role", "person", "method", "market_sale", "shares_own",
+INDEX_FIELDS = ["date", "taiex_close", "taiex_chg_pct", "tpex_close", "tpex_chg_pct"]
+TRANSFER_FIELDS = ["date", "market", "code", "name", "role", "person", "method", "market_sale", "shares_own",
                    "shares_trust", "shares_total", "period", "change_status"]
 TRADE_FIELDS = ["cohort", "code", "name", "tier", "score", "rules_version", "base_date", "base_close",
                 "pattern", "cluster_n", "routine_share", "ci_share", "pledge_up", "market_sale",
@@ -92,9 +93,9 @@ def load_cohorts(paths: Paths) -> list[dict]:
     """正式名單（data/picks/YYYY-MM.json）＋ v2 對照名單（data/shadow/YYYY-MM_v2.json，期別 YYYY-MM-v2）。"""
     out = []
     for p in sorted(paths.picks.glob("*.json")):
-        if re.fullmatch(r"\d{4}-\d{2}\.json", p.name):
+        if re.fullmatch(r"\d{4}-\d{2}(-otc)?\.json", p.name):
             out.append(json.loads(p.read_text(encoding="utf-8")))
-    for p in sorted((paths.data / "shadow").glob("????-??_v2.json")):
+    for p in sorted((paths.data / "shadow").glob("*_v2.json")):
         out.append(json.loads(p.read_text(encoding="utf-8")))
     return out
 
@@ -116,7 +117,9 @@ def load_history(paths: Paths, before: str) -> dict[tuple, list[dict]]:
 
 # ---------------- 核心計算（純函式，方便測試） ----------------
 def build_rows(date: str, cohorts: list[dict], prices: dict, t86: dict | None, index: dict[str, dict],
-               taiex_close: float | None, history: dict, transfers: list[dict] | None) -> list[dict]:
+               taiex_close: float | None, history: dict, transfers: list[dict] | None,
+               bench_key: str = "taiex_close") -> list[dict]:
+    """bench_key：比較基準（上市 taiex_close＝加權指數；上櫃 tpex_close＝櫃買指數）。欄名 taiex_cum_ret 沿用，意義為「大盤基準同期報酬」。"""
     trading_days = sorted(set(index) | {date})
     sells: dict[str, list[dict]] = {}
     for t in transfers or []:
@@ -137,6 +140,7 @@ def build_rows(date: str, cohorts: list[dict], prices: dict, t86: dict | None, i
             q = prices.get(p["code"])
             base_close = p["base_close"]
             row = {"date": date, "code": p["code"], "name": p["name"], "cohort": c["cohort"],
+                   "market": market_of(c["cohort"]), "bench": MARKETS[market_of(c["cohort"])]["bench"],
                    "base_close": base_close, "base_date": base_date, "day_n": day_n}
             if q and q.get("close") is not None:
                 row.update({k: q.get(k) for k in ("open", "high", "low", "close", "chg", "chg_pct", "vol_lots")})
@@ -151,7 +155,7 @@ def build_rows(date: str, cohorts: list[dict], prices: dict, t86: dict | None, i
                     row["foreign_lots"], row["trust_lots"] = inst["foreign_lots"], inst["trust_lots"]
                 else:
                     row["foreign_lots"], row["trust_lots"] = 0, 0  # T86 未列＝當日無法人買賣超
-            base_idx = _f((index.get(base_date) or {}).get("taiex_close"))
+            base_idx = _f((index.get(base_date) or {}).get(bench_key))
             if base_idx and taiex_close:
                 row["taiex_cum_ret"] = round(taiex_close / base_idx - 1, 6)
             else:
@@ -187,7 +191,7 @@ def rebuild_trades(paths: Paths, cohorts: list[dict], index: dict[str, dict]) ->
     hist = load_history(paths, before="9999-99-99")
     out = []
     for c in cohorts:
-        mp = paths.data / "monthly" / f"{c['cohort'].removesuffix('-v2')}.json"
+        mp = paths.data / "monthly" / f"{c['cohort'].removesuffix('-v2')}.json"   # 上櫃：YYYY-MM-otc.json
         persons = {}
         if mp.exists():
             persons = {r["code"]: r.get("person") for r in json.loads(mp.read_text(encoding="utf-8"))["pool"] if r.get("person")}
@@ -255,24 +259,53 @@ def run_day(d: dt.date, client: Client, paths: Paths, force: bool = False) -> di
     except FetchError as e:
         t86, status["t86_error"] = None, str(e)
 
-    try:
-        transfers = mops.parse_t56sb12(mops.fetch_t56sb12(client, d))
-        _write_csv(paths.transfers / f"{date}.csv", TRANSFER_FIELDS, transfers)
-        status["transfers"] = len(transfers)
-    except FetchError as e:
-        transfers, status["t56sb12_error"] = None, str(e)
+    # 全市場事前轉讓日報：上市 SY、上櫃 OY（各自失敗不影響另一個）
+    transfers = {"L": None, "O": None}
+    for m in ("L", "O"):
+        try:
+            rows_t = mops.parse_t56sb12(mops.fetch_t56sb12(client, d, report=MARKETS[m]["report"]))
+            for r in rows_t:
+                r["market"] = m
+            transfers[m] = rows_t
+            status[f"transfers_{m}"] = len(rows_t)
+        except FetchError as e:
+            status[f"t56sb12_{m}_error"] = str(e)
+    if transfers["L"] is not None or transfers["O"] is not None:
+        _write_csv(paths.transfers / f"{date}.csv", TRANSFER_FIELDS, (transfers["L"] or []) + (transfers["O"] or []))
 
     index = load_index(paths)
     taiex = mi["taiex"] or {}
+    row_i = index.get(date, {"date": date})
     if taiex.get("close") is not None:
-        index[date] = {"date": date, "taiex_close": taiex["close"], "taiex_chg_pct": taiex.get("chg_pct")}
-        _write_csv(paths.daily / "index.csv", INDEX_FIELDS, [index[k] for k in sorted(index)])
+        row_i.update(taiex_close=taiex["close"], taiex_chg_pct=taiex.get("chg_pct"))
     else:
         status["taiex_error"] = "MI_INDEX 無加權指數"
+    index[date] = row_i
+    try:   # 櫃買指數（月查詢，順便補齊同月缺的日子）
+        for k, v in tpex.parse_index_month(tpex.fetch_index_month(client, d)).items():
+            if k == date or k in index:
+                index.setdefault(k, {"date": k}).update(tpex_close=v["close"], tpex_chg_pct=v["chg_pct"])
+    except FetchError as e:
+        status["tpex_index_error"] = str(e)
+    _write_csv(paths.daily / "index.csv", INDEX_FIELDS, [index[k] for k in sorted(index)])
 
     cohorts = load_cohorts(paths)
-    rows = build_rows(date, cohorts, mi["prices"], t86, index, taiex.get("close"),
-                      load_history(paths, before=date), transfers)
+    coh_l = [c for c in cohorts if market_of(c["cohort"]) == "L"]
+    coh_o = [c for c in cohorts if market_of(c["cohort"]) == "O"]
+    history = load_history(paths, before=date)
+    rows = build_rows(date, coh_l, mi["prices"], t86, index, taiex.get("close"), history, transfers["L"])
+    if coh_o:
+        try:
+            q = tpex.parse_quotes(tpex.fetch_quotes(client, d)) or {"prices": {}}
+            status["tpex_rows"] = q.get("n_rows")
+        except FetchError as e:
+            q, status["tpex_quotes_error"] = {"prices": {}}, str(e)
+        try:
+            ins = tpex.parse_insti(tpex.fetch_insti(client, d))
+        except FetchError as e:
+            ins, status["tpex_insti_error"] = None, str(e)
+        rows += build_rows(date, coh_o, q["prices"], ins, index, _f(index[date].get("tpex_close")), history,
+                           transfers["O"], bench_key="tpex_close")
     _write_csv(out_csv, DAILY_FIELDS, rows)
     trades = rebuild_trades(paths, cohorts, index)
     from .backtest import summarize

@@ -83,10 +83,16 @@ def classify(prev_rows: list[dict], cur_rows: list[dict], xr_ratio: float = 0.0,
             moves.append(Move(n, C[n]["role"], P[n]["held"], C[n]["held"]))
     pr = prorata_ratio(moves)
     xr_by_event = False
-    if pr and not xr_ratio and xr_event:
+    exact = bool(xr_event) and xr_event.get("stock_ratio") is not None   # 上櫃：除權息表直接給配股率與認購率
+    if exact:
+        if xr_event["stock_ratio"] > 0 and not xr_ratio:
+            xr_ratio = xr_event["stock_ratio"]
+        if xr_event.get("sub_ratio", 0) > 0:
+            ci_event = True
+    if pr and not xr_ratio and xr_event and not exact:
         if xr_event.get("kind") == "權息" or (xr_event.get("ratio") and abs(pr - xr_event["ratio"]) <= 0.005):
             xr_ratio, xr_by_event = pr, True
-    if xr_event and xr_event.get("kind") == "權" and not xr_by_event:
+    if xr_event and not exact and xr_event.get("kind") == "權" and not xr_by_event:
         ci_event = True   # 「權」但增加不符配股率 → 現金增資除權：本月增加視為認購（含員工認購）
     ci_inferred = bool(pr) and not (xr_ratio and abs(pr - xr_ratio) <= 0.005)
     small_mgr = [m for m in moves if m.role in ("exec", "cfo", "ceo") and 0 < m.delta <= ESO_MAX_LOTS * 1000]
@@ -100,7 +106,7 @@ def classify(prev_rows: list[dict], cur_rows: list[dict], xr_ratio: float = 0.0,
             continue
         if xr_ratio and m.prev > 0:
             xr = min(d, round(m.prev * xr_ratio))
-            if abs(d / m.prev - xr_ratio) <= (0.1 * xr_ratio if xr_by_event else 0.005):
+            if abs(d / m.prev - xr_ratio) <= (0.1 * xr_ratio if xr_by_event else (0.002 if exact else 0.005)):
                 xr = d
             if xr:
                 m.src["XR"] = xr
@@ -114,7 +120,8 @@ def classify(prev_rows: list[dict], cur_rows: list[dict], xr_ratio: float = 0.0,
         else:
             m.src["BUY"] = d
     return {"moves": moves, "new": new, "exit": exit_, "prorata": pr, "ci_inferred": ci_inferred,
-            "ci_event": ci_event, "xr_ratio": xr_ratio, "xr_event": xr_event, "xr_used": xr_by_event, "eso_month": eso_month}
+            "ci_event": ci_event, "xr_ratio": xr_ratio, "xr_event": xr_event,
+            "xr_used": xr_by_event or any(m.src.get("XR") for m in moves), "eso_month": eso_month}
 
 
 def adj_of(t: dict) -> float:

@@ -46,7 +46,7 @@ def test_gather_pipeline_with_stubbed_sources(monkeypatch, tmp_path):
     px = {"1111": [100, 100, 80, 70], "2222": [100, 100, 99, 98], "3333": [100, 90, 80, 70]}
     monkeypatch.setattr(twse, "fetch_mi_index", lambda c, d: d)
     monkeypatch.setattr(twse, "parse_mi_index", lambda d: None if d not in days else {"prices": {
-        k: {"close": v[days[d] - 1], "high": v[days[d] - 1], "vol_lots": 3000, "name": k} for k, v in px.items()},
+        k: {"close": v[days[d] - 1], "high": v[days[d] - 1], "vol_lots": 3000, "amt_wan": 5000, "name": k} for k, v in px.items()},
         "taiex": None, "n_rows": 3})
     monkeypatch.setattr(twse, "fetch_t86", lambda c, d: d)
     monkeypatch.setattr(twse, "parse_t86", lambda d: {})
@@ -62,7 +62,8 @@ def test_gather_pipeline_with_stubbed_sources(monkeypatch, tmp_path):
     monkeypatch.setattr(openapi, "parse_t187ap14", lambda x: {"1111": {"year": "115", "q": "3", "eps": 1.0, "rev": 100, "op": 10}})
     monkeypatch.setattr(mops, "fetch_stapap1", lambda c, code, y, m: (code, m))
     monkeypatch.setattr(mops, "parse_stapap1", lambda k: rows(hist[k]) if k in hist else [])
-    monkeypatch.setattr(mops, "fetch_t56sb12", lambda c, d: "")
+    monkeypatch.setattr(mops, "fetch_t56sb12", lambda c, d, report="SY": "")
+    monkeypatch.setattr(twse, "fetch_twt49u", lambda c, s, e: {"stat": "OK", "fields": [], "data": []})
     monkeypatch.setattr(monthly, "window_start", lambda run: dt.date(2026, 12, 1))
     g = monthly.gather(dt.date(2026, 12, 16), None, tmp_path)
     assert g["deep_n"] == 2 and [x["code"] for x in g["inputs"]] == ["1111"]  # 3333 self 減少；2222 未跌深

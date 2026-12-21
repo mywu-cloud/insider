@@ -64,9 +64,9 @@ def build_workbook(P, POOL, X, track_rows=None):
     W(s2,[5,7,10,14,10,10,9,8,9,9,10,8,9,8,8,8,8,8,7,8,8,8])
     s2.freeze_panes='E3'
     # --- 精選20 ---
-    ws=wb.create_sheet('精選20檔',0)
-    ws['A1']=f'台股「跌深＋內部人加碼」精選 20 檔（{X["cohort"]} 期，資料日 {X["base"]}，上市股，規則 {X["rules"]}）';ws['A1'].font=Font(name=F,bold=True,size=14)
-    ws['A2']='規則：日均量≥1,000 張、股本級距等效增持、加碼連續性、董監持股水位、設質與申報轉讓扣分。紅＝上漲／買超／增加，綠＝下跌／賣超／減少，橘＝風險警示。僅供研究參考，非投資建議。';ws['A2'].font=Font(name=F,size=9,color='6B7385')
+    ws=wb.create_sheet(f'精選{X.get("n",20)}檔',0)
+    ws['A1']=f'台股「跌深＋內部人加碼」{X.get("market","上市")}精選 {X.get("n",20)} 檔（{X["cohort"]} 期，資料日 {X["base"]}，{X.get("market","上市")}股，規則 {X["rules"]}）';ws['A1'].font=Font(name=F,bold=True,size=14)
+    ws['A2']=f'規則：{X.get("liq","日均量 ≥1,000 張")}、股本級距等效增持、加碼連續性、董監持股水位、設質與申報轉讓扣分。紅＝上漲／買超／增加，綠＝下跌／賣超／減少，橘＝風險警示。僅供研究參考，非投資建議。';ws['A2'].font=Font(name=F,size=9,color='6B7385')
     hh=['排名','代號','名稱','族群／題材','級距','綜合分','型態','收盤','自高點回落%','區間漲跌%','增持(張)','增持占股本%','等效增持%','董監持股率','合理區間',f'設質%({M[0]})',f'設質%({M[2]})','市場賣出申報(張)','非市場移轉(張)','累計營收YoY%',f'{X["rev_month"]}營收YoY%',f'{X["eps_label"]}EPS','營益率%','本益比','PB','殖利率%','外資10日','投信10日','外資2月','投信2月','核心買點','風險提醒']
     ws.append([]);ws.append(hh);H(ws,4,len(hh))
     pct=lambda v:None if v is None else v/100

@@ -134,3 +134,30 @@ def parse_twt49u(j: dict) -> list[dict]:
                     "name": r[i_name].strip() if i_name is not None else "",
                     "kind": r[i_kind].strip() if i_kind is not None else ""})
     return out
+
+
+def parse_twt49u_xr(j: dict) -> list[dict]:
+    """除權（權／權息）事件。實測欄位（2026-12-21）：資料日期(民國「115年10月07日」)、股票代號、股票名稱、
+    除權息前收盤價、除權息參考價、權值+息值、權/息…。
+    「權」可能是配股或現金增資除權，ratio＝前收盤／參考價−1（配股時即配股率）；「權息」無法拆分，ratio＝None。"""
+    import re as _re
+    if not j or j.get("stat") != "OK":
+        return []
+    f = j.get("fields") or []
+    try:
+        i_d, i_c, i_p0, i_ref, i_k = (f.index(x) for x in ("資料日期", "股票代號", "除權息前收盤價", "除權息參考價", "權/息"))
+    except ValueError:
+        return []
+    out = []
+    for r in j.get("data") or []:
+        kind = r[i_k].strip()
+        if "權" not in kind:
+            continue
+        m = _re.match(r"(\d+)年(\d+)月(\d+)日", r[i_d])
+        if not m:
+            continue
+        d = dt.date(int(m.group(1)) + 1911, int(m.group(2)), int(m.group(3)))
+        p0, ref = num(r[i_p0]), num(r[i_ref])
+        ratio = round(p0 / ref - 1, 6) if kind == "權" and p0 and ref else None
+        out.append({"date": d.isoformat(), "code": r[i_c].strip(), "name": r[2].strip(), "kind": kind, "ratio": ratio})
+    return out

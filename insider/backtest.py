@@ -89,7 +89,7 @@ def groups(trades: list[dict], dd: dict) -> dict[str, dict[str, callable]]:
                 "routine／unknown": lambda t: (_f(t["routine_share"]) or 0) >= 0.5} if has("routine_share") else None
     g["增加來源"] = {"BUY 為主": lambda t: (_f(t["ci_share"]) or 0) <= 0.5,
                  "CI 為主": lambda t: (_f(t["ci_share"]) or 0) > 0.5} if has("ci_share") else None
-    g["誰買"] = None  # 需逐人分析的 buyers 欄位（v3）
+    g["誰買"] = None  # 需 buyers 欄位逐期累積後再開（目前 trades.csv 只記群聚、例行、CI 占比）
     return g
 
 

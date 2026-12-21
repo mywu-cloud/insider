@@ -102,7 +102,7 @@ def diff_prev(picks: list[dict], prev: dict | None, pool: list[dict]) -> dict:
 
 
 def build_doc(cohort: str, run: dt.date, base_date: str, months: list[str], window: list[str],
-              res: dict, funnel: dict, ctx: dict, prev: dict | None) -> tuple[dict, dict]:
+              res: dict, funnel: dict, ctx: dict, prev: dict | None, rules: str = scoring.RULES_VERSION) -> tuple[dict, dict]:
     themes = load_themes()
     curated = themes.get("notes", {}).get(cohort, {})
     picks_out = []
@@ -116,12 +116,14 @@ def build_doc(cohort: str, run: dt.date, base_date: str, months: list[str], wind
             "rank": r["rank"], "code": r["code"], "name": r["name"], "theme": r["theme"], "tier": r["tier"],
             "score": r["score"], "pattern": r["pattern"], "base_date": base_date, "base_close": r["close"],
             "insider_lots": r["h"], "pledge_pct": r["plr"], "d_lots": r["d_lots"], "eq_pct": round(r["eq_pct"], 3),
-            "note": r["note"], "adj_lots": None,
-            "sources": {"BUY": None, "XR": None, "CI": None, "ESO": None, "NEW": None},
-            "buyers": None, "cluster_n": None,
+            "note": r["note"], "adj_lots": (r.get("person") or {}).get("adj_lots"),
+            "sources": (r.get("person") or {}).get("sources") or {"BUY": None, "XR": None, "CI": None, "ESO": None, "NEW": None},
+            "buyers": (r.get("person") or {}).get("buyers"), "cluster_n": (r.get("person") or {}).get("cluster_n"),
+            "routine_share": (r.get("person") or {}).get("routine_share"), "ci_share": (r.get("person") or {}).get("ci_share"),
+            "alt": r.get("alt"),
         })
     doc = {"cohort": cohort, "selected_on": base_date, "insider_months": months, "price_window": window,
-           "rules_version": scoring.RULES_VERSION, "funnel": funnel, "picks": picks_out,
+           "rules_version": rules, "funnel": funnel, "picks": picks_out,
            "excluded": [{"code": r["code"], "name": r["name"], "score": r["score"], "reason": r["excluded"]}
                         for r in res["pool"] if r["excluded"]],
            "disclaimer": DISCLAIMER}
@@ -196,9 +198,11 @@ def load_transfers(c: Client, paths_data: Path, start: dt.date, end: dt.date) ->
 def transfer_summary(rows: list[dict]) -> dict[str, dict]:
     out: dict[str, dict] = {}
     for r in rows:
-        e = out.setdefault(r["code"], {"m": 0, "nm": 0, "items": []})
+        e = out.setdefault(r["code"], {"m": 0, "nm": 0, "chair_m": 0, "items": []})
         lots = round(r["shares_total"] / 1000)
         e["m" if r["market_sale"] else "nm"] += lots
+        if r["market_sale"] and "董事長" in (r.get("role") or ""):
+            e["chair_m"] = e.get("chair_m", 0) + lots
         md = r["date"][5:].replace("-", "/")
         e["items"].append(f"{md} {r['role']} {r['method']} {lots:,} 張")
     for e in out.values():
@@ -206,9 +210,20 @@ def transfer_summary(rows: list[dict]) -> dict[str, dict]:
     return out
 
 
+def load_person_rows(paths_data: Path, code: str, ym: dt.date) -> list[dict] | None:
+    """data/insider/YYYY-MM/CODE.json 的逐人列；沒有快取回傳 None。"""
+    p = paths_data / "insider" / ym.strftime("%Y-%m") / f"{code}.json"
+    if not p.exists():
+        return None
+    return json.loads(p.read_text(encoding="utf-8"))["rows"]
+
+
 def insider_month(c: Client, code: str, ym: dt.date, latest: dict | None, paths_data: Path) -> dict | None:
     """單一公司單月董監持股（逐人）。latest＝openapi t187ap11 的最新月資料（若資料年月相符直接用）。"""
     tag = f"{roc_year(ym)}{ym.month:02d}"
+    cached = load_person_rows(paths_data, code, ym)
+    if cached is not None:
+        return holdings.aggregate(cached) if cached else None
     if latest and latest.get(code, {}).get("ym") == tag:
         rows = latest[code]["rows"]
     else:
@@ -224,6 +239,36 @@ def insider_month(c: Client, code: str, ym: dt.date, latest: dict | None, paths_
     p.write_text(json.dumps({"code": code, "ym": roc_ym(ym), "fetched_at": now_tw().isoformat(timespec="seconds"),
                              "rows": holdings.person_rows(rows)}, ensure_ascii=False), encoding="utf-8")
     return holdings.aggregate(rows)
+
+
+def load_events() -> dict:
+    p = ROOT / "config/events.yaml"
+    return (yaml.safe_load(p.read_text(encoding="utf-8")) or {}) if p.exists() else {}
+
+
+def xr_events(paths_data: Path) -> dict[tuple, dict]:
+    """(代號, 'YYYY-MM') → 除權事件。除權日所在月與次月都算（新股約除權後一個月內撥入，可能落在次月月報）。
+    來源：data/events/twt49u_*.json。"""
+    out: dict[tuple, dict] = {}
+    for p in sorted((paths_data / "events").glob("twt49u_*.json")):
+        for e in twse.parse_twt49u_xr(json.loads(p.read_text(encoding="utf-8"))):
+            d = dt.date.fromisoformat(e["date"])
+            for m in (d.replace(day=1), month_add(d, 1)):
+                out.setdefault((e["code"], m.strftime("%Y-%m")), e)
+    return out
+
+
+def person_inputs(paths_data: Path, code: str, months: list[dt.date], run: dt.date) -> dict | None:
+    """逐人分析的輸入：[M0, Mm, M1] 逐人列、兩次轉換的配股率與現增事件、M1 往前 12 個月歷史。"""
+    series = [load_person_rows(paths_data, code, m) for m in months]
+    if any(x is None for x in series):
+        return None
+    xr = xr_events(paths_data)
+    ev = load_events().get("ci", {})
+    hist = [load_person_rows(paths_data, code, month_add(months[2], -k)) for k in range(11, -1, -1)]
+    key = lambda m: m.strftime("%Y-%m")
+    return {"series": series, "xr": [xr.get((code, key(m))) for m in months[1:]],
+            "ci": [key(m) in [str(x["month"]) for x in ev.get(code, [])] for m in months[1:]], "history": hist}
 
 
 def gather(run: dt.date, c: Client, paths_data: Path) -> dict:
@@ -256,6 +301,12 @@ def gather(run: dt.date, c: Client, paths_data: Path) -> dict:
         cand[code][1] = insider_month(c, code, months[1], latest, paths_data)
     log.info("候選 %d", len(cand))
 
+    hist_months = [month_add(months[2], -k) for k in range(11, -1, -1)]  # M1−11 … M1
+    for code in sorted(cand):
+        for ym in hist_months:
+            if load_person_rows(paths_data, code, ym) is None:
+                insider_month(c, code, ym, latest, paths_data)
+
     basic = openapi.parse_t187ap03(openapi.fetch(c, "t187ap03_L", run.isoformat()))
     rev = openapi.parse_t187ap05(openapi.fetch(c, "t187ap05_L", run.isoformat()))
     eps = openapi.parse_t187ap14(openapi.fetch(c, "t187ap14_L", run.isoformat()))
@@ -286,22 +337,55 @@ def gather(run: dt.date, c: Client, paths_data: Path) -> dict:
            "wk_labels": [f"{d.month:02d}/{d.day:02d}" for d in list(wk_last.values())[-10:]],
            "rev_month": f"{int(rv_month[-2:])} 月" if rv_month else "當月",
            "start": f"{start.month}/{start.day}", "eps_label": f"{q.get('year', '')} 年第 {q.get('q', '')} 季累計" if q else "最新季累計"}
-    return {"inputs": inputs, "all_n": len(feats), "deep_n": len(deep), "reported_n": reported,
+    person_in = {code: person_inputs(paths_data, code, months, run) for code in sorted(cand)}
+    return {"inputs": inputs, "person": person_in, "all_n": len(feats), "deep_n": len(deep), "reported_n": reported,
             "missing": missing, "ctx": ctx,
             "months": [roc_ym(m) for m in months], "window": [start.isoformat(), end_day.isoformat()],
             "base_date": end_day.isoformat()}
 
 
 # ---------------- 主程式 ----------------
-def run(g: dict, cohort: str, run_date: dt.date, paths_data: Path, force=False, dry=False) -> dict:
-    scored = [scoring.score_v2(x) for x in g["inputs"]]
+def score_all(g: dict, active: str | None = None) -> tuple[list[dict], str, dict]:
+    """依 active 版本評分；另一版本並行計算，結果放在每檔的 'alt'（v2↔v3 對照）。"""
+    from .analysis import person
+    active = active or scoring.load_cfg().get("active", scoring.RULES_VERSION)
+    pin = g.get("person") or {}
+    v2 = [scoring.score_v2(x) for x in g["inputs"]]
+    v3 = []
+    for x in g["inputs"]:
+        pi = pin.get(x["code"])
+        if pi:
+            pa = person.analyze(pi["series"], pi["xr"], pi["ci"], pi["history"])
+            v3.append(scoring.score_v3(x, pa))
+        else:
+            v3.append(None)
+    use_v3 = active == scoring.RULES_V3 and all(v3)
+    main_ = v3 if use_v3 else v2
+    alt_ = v2 if use_v3 else v3
+    for r, a in zip(main_, alt_):
+        if a is not None:
+            r["alt"] = {"rules": scoring.RULES_VERSION if use_v3 else scoring.RULES_V3, "score": a["score"],
+                        "pattern": a["pattern"], "pen": a["pen"]}
+            if not use_v3:
+                r["person"] = a.get("person")
+                r["adj_lots"] = a.get("adj_lots")
+    info = {"active": scoring.RULES_V3 if use_v3 else scoring.RULES_VERSION,
+            "v3_available": sum(1 for x in v3 if x), "v3_missing": [x["code"] for x, y in zip(g["inputs"], v3) if not y]}
+    if active == scoring.RULES_V3 and not use_v3:
+        info["fallback"] = "部分公司缺逐人資料，本期仍採 v2"
+    return main_, info["active"], info
+
+
+def run(g: dict, cohort: str, run_date: dt.date, paths_data: Path, force=False, dry=False, active=None) -> dict:
+    scored, rules, rinfo = score_all(g, active)
     res = select(scored, n=20)
     funnel = funnel_stats(res, all_n=g["all_n"], deep_n=g["deep_n"])
     prev = None
     prevs = sorted(p for p in (paths_data / "picks").glob("????-??.json") if p.stem < cohort)
     if prevs:
         prev = json.loads(prevs[-1].read_text(encoding="utf-8"))
-    doc, full = build_doc(cohort, run_date, g["base_date"], g["months"], g["window"], res, funnel, g["ctx"], prev)
+    doc, full = build_doc(cohort, run_date, g["base_date"], g["months"], g["window"], res, funnel, g["ctx"], prev, rules)
+    full["rules"] = rinfo
     full["missing"] = g.get("missing", [])
     early_p = paths_data / "early" / f"{cohort}.json"
     if early_p.exists():
@@ -334,6 +418,7 @@ def main(argv=None) -> int:
     ap.add_argument("--dry-run", action="store_true", help="只輸出結果摘要，不寫檔")
     ap.add_argument("--force", action="store_true")
     ap.add_argument("--data-dir", default=str(DATA))
+    ap.add_argument("--rules", help="覆寫 config 的 active 版本（v2-2026-12-18／v3-person）")
     a = ap.parse_args(argv)
     logging.basicConfig(level=logging.INFO, format="%(message)s")
     run_date = parse_date(a.date) if a.date else now_tw().date()
@@ -347,7 +432,7 @@ def main(argv=None) -> int:
         c = Client(raw_dir=Path(a.raw_dir) if a.raw_dir else None, offline=a.offline,
                    save_dir=paths_data / "raw" / "monthly" / cohort)
         g = gather(run_date, c, paths_data)
-    out = run(g, cohort, run_date, paths_data, force=a.force, dry=a.dry_run)
+    out = run(g, cohort, run_date, paths_data, force=a.force, dry=a.dry_run, active=a.rules)
     for p in out["doc"]["picks"]:
         print(p["rank"], p["code"], p["name"], p["score"], p["pattern"], p["tier"])
     print(json.dumps(out["doc"]["funnel"], ensure_ascii=False))

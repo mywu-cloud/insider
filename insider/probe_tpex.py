@@ -106,6 +106,13 @@ def main() -> int:
         if m == 3000:
             out["vol500_only_ex"] = sorted([(by[c]["name"], round(by[c]["close"], 1), round(by[c]["vol"]), round(by[c]["amt"])) for c in a500 - dset], key=lambda x: x[3])[:8]
             out["amt3000_only_ex"] = sorted([(by[c]["name"], round(by[c]["close"], 1), round(by[c]["vol"]), round(by[c]["amt"])) for c in dset - a500], key=lambda x: x[2])[:8]
+    for floor in (100, 150, 200, 300):
+        keep = [f for f in deep if f["amt"] >= 3000 and f["vol"] >= floor]
+        drop = sorted([(f["name"], round(f["close"], 1), round(f["vol"]), round(f["amt"])) for f in deep
+                       if f["amt"] >= 3000 and f["vol"] < floor], key=lambda x: x[2])
+        out[f"amt3000_and_vol>={floor}"] = len(keep)
+        out[f"drop_vol<{floor}"] = drop[:12]
+    out["deep_amt3000_vol_quantiles"] = [round(x) for x in statistics.quantiles([f["vol"] for f in deep if f["amt"] >= 3000], n=10)]
     amts = sorted(f["amt"] for f in feats)
     out["amt_median_萬"] = round(statistics.median(amts))
     out["amt_p75_萬"] = round(amts[int(len(amts) * .75)])

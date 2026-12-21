@@ -1,0 +1,46 @@
+name: 早鳥初篩（10 日預覽）
+
+on:
+  schedule:
+    - cron: "50 8 10 * *"   # 每月 10 日 16:50（台灣時間）
+  workflow_dispatch:
+    inputs:
+      date:
+        description: 執行日 YYYY-MM-DD（留空＝今天）
+        required: false
+
+permissions:
+  contents: write
+
+concurrency:
+  group: insider-early
+  cancel-in-progress: false
+
+jobs:
+  early:
+    runs-on: ubuntu-latest
+    timeout-minutes: 120      # 觀測站須單執行緒慢速查詢（約 600 次 × 1.3 秒）
+    env:
+      TZ: Asia/Taipei
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-python@v5
+        with:
+          python-version: "3.11"
+          cache: pip
+      - run: pip install -r requirements.txt
+      - name: 執行早鳥初篩
+        run: |
+          args=""
+          [ -n "${{ inputs.date }}" ] && args="$args --date ${{ inputs.date }}"
+          python -m insider.early $args | tee run.txt
+      - name: 提交資料
+        run: |
+          git config user.name "insider-bot"
+          git config user.email "41898282+github-actions[bot]@users.noreply.github.com"
+          git add data/early data/insider data/transfers logs || true
+          if git diff --cached --quiet; then echo "無變更"; exit 0; fi
+          cohort=$(date +%Y-%m)
+          git commit -m "data: ${cohort} 早鳥初篩"
+          git pull --rebase
+          git push

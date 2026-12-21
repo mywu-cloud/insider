@@ -245,9 +245,10 @@ def gather(run: dt.date, c: Client, paths_data: Path) -> dict:
     log.info("全部 %d → 跌深 %d", len(feats), len(deep))
 
     latest = openapi.parse_t187ap11(openapi.fetch(c, "t187ap11_L", run.isoformat()))
-    cand = {}
+    cand, reported = {}, 0
     for code in sorted(deep):
         h1 = insider_month(c, code, months[2], latest, paths_data)
+        reported += h1 is not None
         h0 = insider_month(c, code, months[0], latest, paths_data) if h1 else None
         if h1 and h0 and h1["self"] > h0["self"]:
             cand[code] = [h0, None, h1]
@@ -281,7 +282,8 @@ def gather(run: dt.date, c: Client, paths_data: Path) -> dict:
     ctx = {"months": [f"{m.month}月" for m in months],
            "rev_month": f"{int(rv_month[-2:])} 月" if rv_month else "當月",
            "start": f"{start.month}/{start.day}", "eps_label": f"{q.get('year', '')} 年第 {q.get('q', '')} 季累計" if q else "最新季累計"}
-    return {"inputs": inputs, "all_n": len(feats), "deep_n": len(deep), "missing": missing, "ctx": ctx,
+    return {"inputs": inputs, "all_n": len(feats), "deep_n": len(deep), "reported_n": reported,
+            "missing": missing, "ctx": ctx,
             "months": [roc_ym(m) for m in months], "window": [start.isoformat(), end_day.isoformat()],
             "base_date": end_day.isoformat()}
 
@@ -297,6 +299,14 @@ def run(g: dict, cohort: str, run_date: dt.date, paths_data: Path, force=False, 
         prev = json.loads(prevs[-1].read_text(encoding="utf-8"))
     doc, full = build_doc(cohort, run_date, g["base_date"], g["months"], g["window"], res, funnel, g["ctx"], prev)
     full["missing"] = g.get("missing", [])
+    early_p = paths_data / "early" / f"{cohort}.json"
+    if early_p.exists():
+        e = json.loads(early_p.read_text(encoding="utf-8"))
+        ec = {p["code"]: p["name"] for p in e["preview"]}
+        fc = {p["code"]: p["name"] for p in doc["picks"]}
+        full["early_diff"] = {"preview_only": [f"{k} {v}" for k, v in ec.items() if k not in fc],
+                              "final_only": [f"{k} {v}" for k, v in fc.items() if k not in ec],
+                              "reported": e["reported"], "deep": e["deep"]}
     if dry:
         return {"doc": doc, "full": full}
     out = paths_data / "picks" / f"{cohort}.json"

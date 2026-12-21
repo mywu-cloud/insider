@@ -72,3 +72,26 @@ def test_gather_pipeline_with_stubbed_sources(monkeypatch, tmp_path):
     assert (tmp_path / "insider/2026-11/1111.json").exists()
     out = monthly.run(g, "2026-12", dt.date(2026, 12, 16), tmp_path, dry=True)
     assert out["doc"]["picks"][0]["code"] == "1111" and out["doc"]["disclaimer"]
+
+
+def test_early_preview_and_diff(tmp_path):
+    from insider import early
+    from insider.analysis import prototype_io
+    ROOT = Path(__file__).resolve().parent.parent
+    inputs = prototype_io.load(ROOT / "reference/prototype_2026-12-17")
+    g = {"inputs": inputs[:60], "all_n": 1078, "deep_n": 290, "reported_n": 200, "months": ["115/09", "115/10", "115/11"],
+         "window": ["2026-10-16", "2026-12-10"], "base_date": "2026-12-10",
+         "ctx": {"months": ["9月", "10月", "11月"], "rev_month": "11 月", "start": "10/16", "eps_label": "前三季"}}
+    doc = early.build_preview(g, "2026-12", "2026-12-10")
+    assert doc["reported_ratio"] == round(200 / 290, 3) and len(doc["preview"]) == 20 and doc["disclaimer"]
+    (tmp_path / "early").mkdir()
+    (tmp_path / "picks").mkdir()
+    import json
+    (tmp_path / "early/2026-12.json").write_text(json.dumps(doc, ensure_ascii=False), encoding="utf-8")
+    g2 = dict(g, inputs=inputs, base_date="2026-12-17")
+    out = monthly.run(g2, "2026-12", dt.date(2026, 12, 16), tmp_path, dry=True)
+    ed = out["full"]["early_diff"]
+    pre = {p["code"] for p in doc["preview"]}
+    fin = {p["code"] for p in out["doc"]["picks"]}
+    assert {x.split()[0] for x in ed["preview_only"]} == pre - fin
+    assert {x.split()[0] for x in ed["final_only"]} == fin - pre

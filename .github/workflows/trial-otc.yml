@@ -1,0 +1,40 @@
+name: 上櫃試跑（12 月，不寫入）
+
+on:
+  push:
+    branches: ["trial/**"]
+
+permissions:
+  contents: read
+
+jobs:
+  trial:
+    runs-on: ubuntu-latest
+    timeout-minutes: 120
+    env:
+      TZ: Asia/Taipei
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-python@v5
+        with:
+          python-version: "3.11"
+      - run: pip install -r requirements.txt
+      - name: 上櫃 12 月月報試跑（dry-run）
+        run: |
+          python - <<'PY'
+          import datetime as dt, json, logging
+          from pathlib import Path
+          from insider import monthly
+          from insider.http import Client
+          logging.basicConfig(level=logging.INFO, format="%(message)s")
+          run = dt.date(2026, 12, 17)
+          g = monthly.gather(run, Client(), Path("data"), "O")
+          out = monthly.run(g, "2026-12", run, Path("data"), dry=True)
+          d, f = out["doc"], out["full"]
+          print("RESULT " + json.dumps({"funnel": d["funnel"], "rules": f["rules"], "missing": f.get("missing"),
+              "reported": g.get("reported_n"), "excluded": d["excluded"],
+              "picks": [{k: p[k] for k in ("rank","code","name","tier","score","pattern","d_lots","adj_lots","note")} | {"sources": p["sources"], "cluster_n": p["cluster_n"], "alt": (p.get("alt") or {}).get("score")} for p in d["picks"]],
+              "shadow": [(p["code"], p["name"], p["score"]) for p in (out["shadow"] or {}).get("picks", [])],
+              "pool_top": [(r["code"], r["name"], r["score"], r.get("excluded")) for r in f["pool"][:25]],
+              "deep_sample_amt": None}, ensure_ascii=False))
+          PY

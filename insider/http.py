@@ -87,11 +87,12 @@ class Client:
         waf_pause = HOST_RULES.get(host, {}).get("waf_pause", 0)
         err: Exception | None = None
         waf_hits = 0
+        timeout = kw.pop("timeout", None) or self.timeout
         for attempt in range(self.retries):
             self._throttle(host)
             t0 = time.monotonic()
             try:
-                r = self.session.request(method, url, timeout=self.timeout, **kw)
+                r = self.session.request(method, url, timeout=timeout, **kw)
                 body = r.text
                 if WAF_MARK in body:
                     waf_hits += 1

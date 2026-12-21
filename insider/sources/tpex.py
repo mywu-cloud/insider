@@ -154,4 +154,6 @@ OPENAPI = {"t187ap11": "mopsfin_t187ap11_O", "t187ap05": "mopsfin_t187ap05_O",
 
 
 def fetch_openapi(c: Client, name: str, tag: str = "latest") -> list[dict]:
-    return c.json("GET", f"{BASE}/openapi/v1/{OPENAPI[name]}", key=f"openapi_otc/{tag}/{OPENAPI[name]}.json")
+    # 櫃買 OpenAPI 檔案大、尖峰時回應慢（2026-12-21 試跑 30 秒逾時），放寬為 120 秒
+    return c.json("GET", f"{BASE}/openapi/v1/{OPENAPI[name]}", key=f"openapi_otc/{tag}/{OPENAPI[name]}.json",
+                  timeout=120)

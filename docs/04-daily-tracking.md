@@ -43,3 +43,9 @@ day_n 達 60 時，該檔該期標 `closed`，寫入 `data/backtest/trades.csv`�
 - 觸發 `STOP`／`WATCH`／`SELL` 的個股清單（橘色）。
 - 入選以來累積報酬前 3／後 3。
 - 免責聲明。
+
+## 上市與上櫃（2026-12-21）
+- 同一份 `data/daily/YYYY-MM-DD.csv` 同時記錄上市與上櫃名單，以 `cohort`（上櫃為 `YYYY-MM-otc`）與新欄位 `market`（L／O）、`bench`（加權指數／櫃買指數）區分。
+- 上櫃名單用櫃買中心收盤行情與三大法人；`taiex_cum_ret` 欄沿用舊名，意義為「該市場大盤基準的同期報酬」。
+- `data/daily/index.csv` 新增 `tpex_close`、`tpex_chg_pct`（櫃買指數，月查詢一次補齊同月日期）。
+- 轉讓日報同時抓上市（SY）與上櫃（OY），存在同一檔並加 `market` 欄。

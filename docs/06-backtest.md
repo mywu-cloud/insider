@@ -34,3 +34,7 @@ cohort, code, name, tier, score, rules_version, base_date, base_close, pattern, 
 自 2027-01 起正式名單改用 v3（逐人分析）。每期同時把 v2 前 20 名存成對照名單 `data/shadow/YYYY-MM_v2.json`（期別 `YYYY-MM-v2`），
 每日追蹤與 trades.csv 一併記錄，但不列入正式統計（`overall`、各分組）。`reports/backtest_summary.json` 的
 「版本對照（同期）」分組比較同期的 v3 正式名單與 v2 對照名單。樣本少於 30 時只列數字，累積數期後再由 MY 判斷是否沿用 v3。
+
+## 上市與上櫃分開統計（2026-12-21）
+- `reports/backtest_summary.json`（上市）、`reports/backtest_summary-otc.json`（上櫃）；`data/backtest/trades.csv` 共用，以期別區分。
+- 「分數」分組改為各期「前半 vs 後半」（上櫃一期只有 10 檔）。

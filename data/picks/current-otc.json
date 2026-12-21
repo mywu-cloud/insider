@@ -1,0 +1,812 @@
+{
+ "cohort": "2026-12-otc",
+ "selected_on": "2026-12-17",
+ "insider_months": [
+  "115/09",
+  "115/10",
+  "115/11"
+ ],
+ "price_window": [
+  "2026-10-17",
+  "2026-12-17"
+ ],
+ "rules_version": "v3-person",
+ "funnel": {
+  "all": 892,
+  "deep": 179,
+  "cand": 40,
+  "picked": 10,
+  "pattern": {
+   "增減互見": 7,
+   "連續加碼": 7,
+   "單月加碼": 26
+  },
+  "pick_pattern": {
+   "增減互見": 3,
+   "連續加碼": 3,
+   "單月加碼": 4
+  },
+  "tiers": {
+   "S1 小型": 4,
+   "S2 中小型": 3,
+   "S3 中型": 2,
+   "S4 中大型": 1
+  },
+  "pl_up": 1,
+  "sell": 2
+ },
+ "picks": [
+  {
+   "rank": 1,
+   "code": "4973",
+   "name": "廣穎",
+   "theme": "半導體業",
+   "tier": "S1 小型",
+   "score": 78.9,
+   "pattern": "增減互見",
+   "base_date": "2026-12-17",
+   "base_close": 100.0,
+   "insider_lots": [
+    8433,
+    8417,
+    9904
+   ],
+   "pledge_pct": [
+    0.0,
+    0.0,
+    0.0
+   ],
+   "d_lots": 1471,
+   "eq_pct": 3.381,
+   "note": "兩個月增減 -16 / +1,487 張，型態「增減互見」。",
+   "adj_lots": 753,
+   "sources": {
+    "BUY": 770,
+    "XR": 0,
+    "CI": 0,
+    "ESO": 40,
+    "SELL": -29,
+    "NEW": 0
+   },
+   "buyers": [
+    {
+     "name": "陳慧民",
+     "role": "chair",
+     "role_zh": "董事長",
+     "lots": 600,
+     "routine": "opportunistic",
+     "intensity": 0.819
+    },
+    {
+     "name": "謝超民",
+     "role": "ceo",
+     "role_zh": "總經理",
+     "lots": 60,
+     "routine": "opportunistic",
+     "intensity": 0.0924
+    },
+    {
+     "name": "林金佑",
+     "role": "ceo",
+     "role_zh": "總經理",
+     "lots": 40,
+     "routine": "opportunistic",
+     "intensity": 0.4848
+    },
+    {
+     "name": "李啟漢",
+     "role": "exec",
+     "role_zh": "經理人",
+     "lots": 40,
+     "routine": "opportunistic",
+     "intensity": 0.2111
+    },
+    {
+     "name": "吳望平",
+     "role": "cfo",
+     "role_zh": "財會主管",
+     "lots": 30,
+     "routine": "opportunistic",
+     "intensity": 0.1119
+    }
+   ],
+   "cluster_n": 5,
+   "routine_share": 0.0,
+   "ci_share": 0.0,
+   "alt": {
+    "rules": "v2-2026-12-18",
+    "score": 77.8,
+    "pattern": "增減互見",
+    "pen": {}
+   }
+  },
+  {
+   "rank": 2,
+   "code": "8096",
+   "name": "擎亞",
+   "theme": "電子通路業",
+   "tier": "S2 中小型",
+   "score": 72.8,
+   "pattern": "連續加碼",
+   "base_date": "2026-12-17",
+   "base_close": 51.9,
+   "insider_lots": [
+    60602,
+    60622,
+    60682
+   ],
+   "pledge_pct": [
+    0.0,
+    0.0,
+    0.0
+   ],
+   "d_lots": 80,
+   "eq_pct": 0.107,
+   "note": "",
+   "adj_lots": 80,
+   "sources": {
+    "BUY": 80,
+    "XR": 0,
+    "CI": 0,
+    "ESO": 0,
+    "SELL": 0,
+    "NEW": 1
+   },
+   "buyers": [
+    {
+     "name": "李珼鉅",
+     "role": "exec",
+     "role_zh": "經理人",
+     "lots": 80,
+     "routine": "opportunistic",
+     "intensity": 1.6
+    }
+   ],
+   "cluster_n": 1,
+   "routine_share": 0.0,
+   "ci_share": 0.0,
+   "alt": {
+    "rules": "v2-2026-12-18",
+    "score": 70.9,
+    "pattern": "連續加碼",
+    "pen": {}
+   }
+  },
+  {
+   "rank": 3,
+   "code": "6640",
+   "name": "均華",
+   "theme": "半導體業",
+   "tier": "S1 小型",
+   "score": 72.0,
+   "pattern": "連續加碼",
+   "base_date": "2026-12-17",
+   "base_close": 645.0,
+   "insider_lots": [
+    33602,
+    33628,
+    33802
+   ],
+   "pledge_pct": [
+    0.8,
+    1.1,
+    1.1
+   ],
+   "d_lots": 200,
+   "eq_pct": 0.692,
+   "note": "",
+   "adj_lots": 125,
+   "sources": {
+    "BUY": 125,
+    "XR": 0,
+    "CI": 0,
+    "ESO": 0,
+    "SELL": 0,
+    "NEW": 0
+   },
+   "buyers": [
+    {
+     "name": "石敦智",
+     "role": "ceo",
+     "role_zh": "總經理",
+     "lots": 75,
+     "routine": "opportunistic",
+     "intensity": 0.3394
+    },
+    {
+     "name": "梁又文",
+     "role": "chair",
+     "role_zh": "董事長",
+     "lots": 25,
+     "routine": "opportunistic",
+     "intensity": 0.0751
+    },
+    {
+     "name": "黃良印",
+     "role": "exec",
+     "role_zh": "經理人",
+     "lots": 25,
+     "routine": "opportunistic",
+     "intensity": 0.2427
+    }
+   ],
+   "cluster_n": 2,
+   "routine_share": 0.0,
+   "ci_share": 0.0,
+   "alt": {
+    "rules": "v2-2026-12-18",
+    "score": 70.9,
+    "pattern": "連續加碼",
+    "pen": {}
+   }
+  },
+  {
+   "rank": 4,
+   "code": "6727",
+   "name": "亞泰金屬",
+   "theme": "電子零組件業",
+   "tier": "S1 小型",
+   "score": 67.0,
+   "pattern": "單月加碼",
+   "base_date": "2026-12-17",
+   "base_close": 276.5,
+   "insider_lots": [
+    3418,
+    3418,
+    3513
+   ],
+   "pledge_pct": [
+    11.7,
+    11.7,
+    11.4
+   ],
+   "d_lots": 95,
+   "eq_pct": 0.353,
+   "note": "",
+   "adj_lots": 105,
+   "sources": {
+    "BUY": 105,
+    "XR": 0,
+    "CI": 0,
+    "ESO": 0,
+    "SELL": 0,
+    "NEW": 0
+   },
+   "buyers": [
+    {
+     "name": "鄒永豪",
+     "role": "director",
+     "role_zh": "董事",
+     "lots": 105,
+     "routine": "opportunistic",
+     "intensity": 0.131
+    }
+   ],
+   "cluster_n": 1,
+   "routine_share": 0.0,
+   "ci_share": 0.0,
+   "alt": {
+    "rules": "v2-2026-12-18",
+    "score": 64.4,
+    "pattern": "單月加碼",
+    "pen": {}
+   }
+  },
+  {
+   "rank": 5,
+   "code": "4772",
+   "name": "台特化",
+   "theme": "化學工業",
+   "tier": "S2 中小型",
+   "score": 66.9,
+   "pattern": "單月加碼",
+   "base_date": "2026-12-17",
+   "base_close": 174.0,
+   "insider_lots": [
+    174412,
+    174896,
+    174896
+   ],
+   "pledge_pct": [
+    0.0,
+    0.0,
+    0.0
+   ],
+   "d_lots": 484,
+   "eq_pct": 0.655,
+   "note": "",
+   "adj_lots": 121,
+   "sources": {
+    "BUY": 121,
+    "XR": 0,
+    "CI": 0,
+    "ESO": 0,
+    "SELL": 0,
+    "NEW": 0
+   },
+   "buyers": [
+    {
+     "name": "中美矽晶製品股份有限公司",
+     "role": "chair",
+     "role_zh": "董事長",
+     "lots": 121,
+     "routine": "opportunistic",
+     "intensity": 0.0028
+    }
+   ],
+   "cluster_n": 0,
+   "routine_share": 0.0,
+   "ci_share": 0.0,
+   "alt": {
+    "rules": "v2-2026-12-18",
+    "score": 69.5,
+    "pattern": "單月加碼",
+    "pen": {}
+   }
+  },
+  {
+   "rank": 6,
+   "code": "8299",
+   "name": "群聯",
+   "theme": "半導體業",
+   "tier": "S3 中型",
+   "score": 66.2,
+   "pattern": "連續加碼",
+   "base_date": "2026-12-17",
+   "base_close": 1560.0,
+   "insider_lots": [
+    30947,
+    30967,
+    30987
+   ],
+   "pledge_pct": [
+    7.8,
+    7.9,
+    7.9
+   ],
+   "d_lots": 40,
+   "eq_pct": 0.054,
+   "note": "",
+   "adj_lots": 40,
+   "sources": {
+    "BUY": 40,
+    "XR": 0,
+    "CI": 0,
+    "ESO": 0,
+    "SELL": 0,
+    "NEW": 0
+   },
+   "buyers": [
+    {
+     "name": "鄭國義",
+     "role": "exec",
+     "role_zh": "經理人",
+     "lots": 20,
+     "routine": "opportunistic",
+     "intensity": 0.142
+    },
+    {
+     "name": "珵合投資股份有限公司",
+     "role": "chair",
+     "role_zh": "董事長",
+     "lots": 20,
+     "routine": "opportunistic",
+     "intensity": 0.008
+    }
+   ],
+   "cluster_n": 1,
+   "routine_share": 0.0,
+   "ci_share": 0.0,
+   "alt": {
+    "rules": "v2-2026-12-18",
+    "score": 63.1,
+    "pattern": "連續加碼",
+    "pen": {}
+   }
+  },
+  {
+   "rank": 7,
+   "code": "8042",
+   "name": "金山電",
+   "theme": "電子零組件業",
+   "tier": "S2 中小型",
+   "score": 66.1,
+   "pattern": "單月加碼",
+   "base_date": "2026-12-17",
+   "base_close": 78.4,
+   "insider_lots": [
+    35300,
+    35300,
+    35878
+   ],
+   "pledge_pct": [
+    55.6,
+    55.6,
+    58.1
+   ],
+   "d_lots": 578,
+   "eq_pct": 0.809,
+   "note": "董監設質比例 58.1%，超過 30%。",
+   "adj_lots": 521,
+   "sources": {
+    "BUY": 511,
+    "XR": 0,
+    "CI": 0,
+    "ESO": 34,
+    "SELL": 0,
+    "NEW": 0
+   },
+   "buyers": [
+    {
+     "name": "宏浦投資股份有限公司",
+     "role": "chair",
+     "role_zh": "董事長",
+     "lots": 300,
+     "routine": "opportunistic",
+     "intensity": 0.0282
+    },
+    {
+     "name": "添澄實業股份有限公司",
+     "role": "director",
+     "role_zh": "董事",
+     "lots": 111,
+     "routine": "opportunistic",
+     "intensity": 0.0538
+    },
+    {
+     "name": "江慶信",
+     "role": "ceo",
+     "role_zh": "總經理",
+     "lots": 33,
+     "routine": "opportunistic",
+     "intensity": 0.0281
+    },
+    {
+     "name": "許崇源",
+     "role": "director",
+     "role_zh": "董事",
+     "lots": 30,
+     "routine": "opportunistic",
+     "intensity": 1.0
+    },
+    {
+     "name": "蔡茂松",
+     "role": "cfo",
+     "role_zh": "財會主管",
+     "lots": 28,
+     "routine": "opportunistic",
+     "intensity": 1.0
+    },
+    {
+     "name": "陳世洋",
+     "role": "director",
+     "role_zh": "董事",
+     "lots": 5,
+     "routine": "opportunistic",
+     "intensity": 0.0538
+    },
+    {
+     "name": "黃文琪",
+     "role": "indep",
+     "role_zh": "獨立董事",
+     "lots": 5,
+     "routine": "opportunistic",
+     "intensity": 1.0
+    }
+   ],
+   "cluster_n": 7,
+   "routine_share": 0.0,
+   "ci_share": 0.0,
+   "alt": {
+    "rules": "v2-2026-12-18",
+    "score": 63.4,
+    "pattern": "單月加碼",
+    "pen": {
+     "質押>30%": 5
+    }
+   }
+  },
+  {
+   "rank": 8,
+   "code": "6548",
+   "name": "長科*",
+   "theme": "半導體業",
+   "tier": "S1 小型",
+   "score": 60.8,
+   "pattern": "增減互見",
+   "base_date": "2026-12-17",
+   "base_close": 57.6,
+   "insider_lots": [
+    1453932,
+    1453926,
+    1454802
+   ],
+   "pledge_pct": [
+    0.0,
+    0.0,
+    0.0
+   ],
+   "d_lots": 870,
+   "eq_pct": 0.137,
+   "note": "兩個月增減 -6 / +876 張，型態「增減互見」。",
+   "adj_lots": 870,
+   "sources": {
+    "BUY": 876,
+    "XR": 0,
+    "CI": 0,
+    "ESO": 0,
+    "SELL": -6,
+    "NEW": 0
+   },
+   "buyers": [
+    {
+     "name": "洪全成",
+     "role": "ceo",
+     "role_zh": "總經理",
+     "lots": 750,
+     "routine": "opportunistic",
+     "intensity": 0.1037
+    },
+    {
+     "name": "呂烘琴",
+     "role": "exec",
+     "role_zh": "經理人",
+     "lots": 90,
+     "routine": "opportunistic",
+     "intensity": 0.3334
+    },
+    {
+     "name": "白邦傑",
+     "role": "exec",
+     "role_zh": "經理人",
+     "lots": 36,
+     "routine": "opportunistic",
+     "intensity": 1.0
+    }
+   ],
+   "cluster_n": 3,
+   "routine_share": 0.0,
+   "ci_share": 0.0,
+   "alt": {
+    "rules": "v2-2026-12-18",
+    "score": 56.6,
+    "pattern": "增減互見",
+    "pen": {}
+   }
+  },
+  {
+   "rank": 9,
+   "code": "6274",
+   "name": "台燿",
+   "theme": "電子零組件業",
+   "tier": "S3 中型",
+   "score": 60.1,
+   "pattern": "單月加碼",
+   "base_date": "2026-12-17",
+   "base_close": 627.0,
+   "insider_lots": [
+    12692,
+    12692,
+    12741
+   ],
+   "pledge_pct": [
+    0.0,
+    0.0,
+    0.0
+   ],
+   "d_lots": 49,
+   "eq_pct": 0.049,
+   "note": "",
+   "adj_lots": 37,
+   "sources": {
+    "BUY": 32,
+    "XR": 0,
+    "CI": 0,
+    "ESO": 17,
+    "SELL": 0,
+    "NEW": 0
+   },
+   "buyers": [
+    {
+     "name": "黃文旭",
+     "role": "exec",
+     "role_zh": "經理人",
+     "lots": 32,
+     "routine": "opportunistic",
+     "intensity": 0.0984
+    }
+   ],
+   "cluster_n": 1,
+   "routine_share": 0.0,
+   "ci_share": 0.0,
+   "alt": {
+    "rules": "v2-2026-12-18",
+    "score": 57.9,
+    "pattern": "單月加碼",
+    "pen": {}
+   }
+  },
+  {
+   "rank": 10,
+   "code": "1815",
+   "name": "富喬",
+   "theme": "電子零組件業",
+   "tier": "S4 中大型",
+   "score": 59.5,
+   "pattern": "增減互見",
+   "base_date": "2026-12-17",
+   "base_close": 106.5,
+   "insider_lots": [
+    140168,
+    140098,
+    140635
+   ],
+   "pledge_pct": [
+    5.8,
+    5.8,
+    5.8
+   ],
+   "d_lots": 467,
+   "eq_pct": 0.285,
+   "note": "兩個月增減 -70 / +537 張，型態「增減互見」。",
+   "adj_lots": 394,
+   "sources": {
+    "BUY": 493,
+    "XR": 26,
+    "CI": 0,
+    "ESO": 4,
+    "SELL": -100,
+    "NEW": 1
+   },
+   "buyers": [
+    {
+     "name": "張晉碩",
+     "role": "ceo",
+     "role_zh": "總經理",
+     "lots": 70,
+     "routine": "opportunistic",
+     "intensity": 0.0459
+    },
+    {
+     "name": "林聖尊",
+     "role": "ceo",
+     "role_zh": "總經理",
+     "lots": 67,
+     "routine": "opportunistic",
+     "intensity": 0.2434
+    },
+    {
+     "name": "張致源",
+     "role": "ceo",
+     "role_zh": "總經理",
+     "lots": 65,
+     "routine": "opportunistic",
+     "intensity": 0.1193
+    },
+    {
+     "name": "張國興",
+     "role": "exec",
+     "role_zh": "經理人",
+     "lots": 47,
+     "routine": "opportunistic",
+     "intensity": 1.7264
+    },
+    {
+     "name": "劉安倉",
+     "role": "cfo",
+     "role_zh": "財會主管",
+     "lots": 41,
+     "routine": "opportunistic",
+     "intensity": 1.0
+    },
+    {
+     "name": "胡銘倫",
+     "role": "exec",
+     "role_zh": "經理人",
+     "lots": 35,
+     "routine": "opportunistic",
+     "intensity": 0.3431
+    },
+    {
+     "name": "黃少梅",
+     "role": "exec",
+     "role_zh": "經理人",
+     "lots": 35,
+     "routine": "opportunistic",
+     "intensity": 0.3769
+    },
+    {
+     "name": "鄂艦瑋",
+     "role": "exec",
+     "role_zh": "經理人",
+     "lots": 31,
+     "routine": "opportunistic",
+     "intensity": 0.4542
+    },
+    {
+     "name": "曾子銘",
+     "role": "exec",
+     "role_zh": "經理人",
+     "lots": 26,
+     "routine": "opportunistic",
+     "intensity": 2.1311
+    },
+    {
+     "name": "邱建文",
+     "role": "exec",
+     "role_zh": "經理人",
+     "lots": 26,
+     "routine": "opportunistic",
+     "intensity": 0.3652
+    },
+    {
+     "name": "何主立",
+     "role": "exec",
+     "role_zh": "經理人",
+     "lots": 25,
+     "routine": "opportunistic",
+     "intensity": 0.2523
+    },
+    {
+     "name": "呂季芳",
+     "role": "cfo",
+     "role_zh": "財會主管",
+     "lots": 24,
+     "routine": "opportunistic",
+     "intensity": 0.5333
+    },
+    {
+     "name": "廖珮真",
+     "role": "indep",
+     "role_zh": "獨立董事",
+     "lots": 1,
+     "routine": "opportunistic",
+     "intensity": 0.9048
+    }
+   ],
+   "cluster_n": 13,
+   "routine_share": 0.0,
+   "ci_share": 0.0,
+   "alt": {
+    "rules": "v2-2026-12-18",
+    "score": 55.7,
+    "pattern": "增減互見",
+    "pen": {}
+   }
+  }
+ ],
+ "excluded": [
+  {
+   "code": "6182",
+   "name": "合晶",
+   "score": 54.7,
+   "reason": "本益比 203 倍，估值失真（人工剔除）"
+  },
+  {
+   "code": "3483",
+   "name": "力致",
+   "score": 48.8,
+   "reason": "營益率 -1.1% 為負但 EPS 為正，疑一次性收益（人工剔除）"
+  },
+  {
+   "code": "6218",
+   "name": "豪勉",
+   "score": 21.9,
+   "reason": "營益率 -8.4% 為負但 EPS 為正，疑一次性收益（人工剔除）"
+  },
+  {
+   "code": "5457",
+   "name": "宣德",
+   "score": 1.2,
+   "reason": "設質大增且同時有大量市場賣出申報（人工剔除）"
+  }
+ ],
+ "disclaimer": "本資料僅供研究參考，不構成投資建議；內部人增持不代表股價必然上漲，請自行查證並控管風險。",
+ "market": "O",
+ "screen": {
+  "drawdown_max": -18,
+  "avg_amt_min_wan": 3000,
+  "avg_vol_min_lots": 100,
+  "n_picks": 10
+ }
+}

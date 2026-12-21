@@ -95,7 +95,10 @@ def groups(trades: list[dict], dd: dict) -> dict[str, dict[str, callable]]:
 
 def summarize(data: Path = DATA, reports: Path | None = None) -> dict:
     reports = reports or data.parent / "reports"
-    trades = load_trades(data / "backtest/trades.csv")
+    all_trades = load_trades(data / "backtest/trades.csv")
+    is_shadow = lambda t: t["cohort"].endswith("-v2")
+    trades = [t for t in all_trades if not is_shadow(t)]      # 正式名單
+    shadow = [t for t in all_trades if is_shadow(t)]          # v2 對照名單
     dd = load_drawdowns(data)
 
     def block(ts):
@@ -119,6 +122,11 @@ def summarize(data: Path = DATA, reports: Path | None = None) -> dict:
             summary["groups"][name] = "資料暫缺（逐人分析上線後才有此欄位）"
             continue
         summary["groups"][name] = {k: block([t for t in trades if fn(t)]) for k, fn in subs.items()}
+    if shadow:
+        sc = {t["cohort"].removesuffix("-v2") for t in shadow}
+        summary["groups"]["版本對照（同期）"] = {
+            "正式（v3）": block([t for t in trades if t["cohort"] in sc]),
+            "對照（v2 前 20 名）": block(shadow)}
     reports.mkdir(parents=True, exist_ok=True)
     (reports / "backtest_summary.json").write_text(json.dumps(summary, ensure_ascii=False, indent=1), encoding="utf-8")
     return summary

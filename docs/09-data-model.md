@@ -12,6 +12,8 @@ config/
 data/
   picks/YYYY-MM.json         每期正式名單（不可覆寫已發布期）
   picks/current.json         當期名單（複本）
+  shadow/YYYY-MM_v2.json     v3 正式期間的 v2 對照名單（期別 YYYY-MM-v2，只供追蹤與回測比較）
+  monthly/YYYY-MM.json       完整候選池報告（含逐人分析、v2/v3 對照分數）
   early/YYYY-MM.json         早鳥預覽
   insider/YYYY-MM/CODE.json  該月 stapap1 逐人原始資料（快取，避免重查）
   transfers/YYYY-MM-DD.csv   全市場事前轉讓日報

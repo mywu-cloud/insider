@@ -108,3 +108,30 @@ def test_real_known_cases():
     assert a["sources"]["NEW"] == 1 and a["adj_lots"] == 0
     a = _real("5469")   # 瀚宇博：大股東華新麗華市場買進
     assert a["sources"]["BUY"] == 10006 and a["buyers"][0]["role"] == "major"
+
+
+def test_v3_active_writes_v2_shadow_and_daily_tracks_both(tmp_path):
+    """v3 為正式版時：正式名單用 v3、另存 v2 對照名單；每日追蹤兩者都追；回測分開統計並有版本對照。"""
+    import json, shutil, csv
+    from insider import monthly, daily, backtest
+    from insider.http import Client
+    exec(open(_ROOT / "tests/_v3_fixture.py").read(), globals())  # 產生 g（原型輸入＋真實逐人資料）
+    data = tmp_path / "data"
+    (data / "picks").mkdir(parents=True)
+    shutil.copytree(_ROOT / "data/insider", data / "insider")
+    shutil.copytree(_ROOT / "data/events", data / "events")
+    out = monthly.run(G, "2026-12", _dt.date(2026, 12, 17), data, active="v3-person")
+    assert out["doc"]["rules_version"] == "v3-person" and out["shadow"]["cohort"] == "2026-12-v2"
+    v2 = [p["code"] for p in out["shadow"]["picks"]]
+    assert v2 == [p["code"] for p in json.loads((_ROOT / "data/picks/2026-12.json").read_text(encoding="utf-8"))["picks"]]
+    assert (data / "shadow/2026-12_v2.json").exists()
+    # 每日追蹤：兩份名單都追（以 12/18 真實行情）
+    (data / "daily").mkdir()
+    (data / "daily/index.csv").write_text("date,taiex_close,taiex_chg_pct\n2026-12-17,38267.23,3.8\n", encoding="utf-8")
+    paths = daily.Paths(data)
+    st = daily.run_day(_dt.date(2026, 12, 18), Client(raw_dir=_ROOT / "tests/fixtures", offline=True), paths)
+    rows = list(csv.DictReader(open(data / "daily/2026-12-18.csv", encoding="utf-8")))
+    cohorts = {r["cohort"] for r in rows}
+    assert cohorts == {"2026-12", "2026-12-v2"}
+    s = json.loads((tmp_path / "reports/backtest_summary.json").read_text(encoding="utf-8"))
+    assert s["trades"] == 20 and "版本對照（同期）" in s["groups"]

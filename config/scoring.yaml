@@ -1,6 +1,6 @@
 # 詳細定義見 docs/03-screening-scoring.md
 # active：選股採用的規則版本。v3 會與 v2 並行計算（報告內可對照），切換只改這一行（由 MY 決定）。
-active: v2-2026-12-18
+active: v3-person   # 2026-12-21 MY 決定自 2027-01 起改用 v3；v2 前 20 名另存對照名單一併追蹤
 screen: {drawdown_max: -18, avg_vol_min_lots: 1000}
 versions:
   v2-2026-12-18:   # 第一期使用（迴歸測試基準）

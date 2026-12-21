@@ -395,17 +395,35 @@ def run(g: dict, cohort: str, run_date: dt.date, paths_data: Path, force=False, 
         full["early_diff"] = {"preview_only": [f"{k} {v}" for k, v in ec.items() if k not in fc],
                               "final_only": [f"{k} {v}" for k, v in fc.items() if k not in ec],
                               "reported": e["reported"], "deep": e["deep"]}
+    shadow = None
+    if rules == scoring.RULES_V3:
+        shadow = shadow_v2_doc(g, cohort, run_date, prev)
     if dry:
-        return {"doc": doc, "full": full}
+        return {"doc": doc, "full": full, "shadow": shadow}
     out = paths_data / "picks" / f"{cohort}.json"
     if out.exists() and not force:
         raise SystemExit(f"{out} 已發布，不覆寫（需要時加 --force）")
     out.write_text(json.dumps(doc, ensure_ascii=False, indent=1), encoding="utf-8")
     (paths_data / "picks" / "current.json").write_text(json.dumps(doc, ensure_ascii=False, indent=1), encoding="utf-8")
+    if shadow:
+        sp = paths_data / "shadow" / f"{cohort}_v2.json"
+        sp.parent.mkdir(parents=True, exist_ok=True)
+        sp.write_text(json.dumps(shadow, ensure_ascii=False, indent=1), encoding="utf-8")
     mdir = paths_data / "monthly"
     mdir.mkdir(parents=True, exist_ok=True)
     (mdir / f"{cohort}.json").write_text(json.dumps(full, ensure_ascii=False), encoding="utf-8")
-    return {"doc": doc, "full": full}
+    return {"doc": doc, "full": full, "shadow": shadow}
+
+
+def shadow_v2_doc(g: dict, cohort: str, run_date: dt.date, prev: dict | None) -> dict:
+    """v3 為正式版時，另存 v2 前 20 名為對照名單（期別「YYYY-MM-v2」），只用於每日追蹤與回測比較，不對外發布。"""
+    res = select([scoring.score_v2(x) for x in g["inputs"]], n=20)
+    f = funnel_stats(res, all_n=g["all_n"], deep_n=g["deep_n"])
+    doc, _ = build_doc(cohort + "-v2", run_date, g["base_date"], g["months"], g["window"], res, f, g["ctx"], None,
+                       scoring.RULES_VERSION)
+    doc["shadow"] = True
+    doc["note"] = "v2 對照名單：僅供回測比較，非正式選股"
+    return doc
 
 
 def main(argv=None) -> int:

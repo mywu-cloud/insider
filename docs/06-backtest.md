@@ -29,3 +29,8 @@ cohort, code, name, tier, score, rules_version, base_date, base_close, pattern, 
 ## 解讀原則
 - 樣本少於 30 時只列數字，不下結論（摘要要寫「樣本不足」）。
 - 累積 6～12 期後，在月報摘要加一段「規則檢討建議」：哪個分組長期無超額報酬，就建議 MY 調整或拿掉該條件（**由 MY 決定，不自動改規則**）。
+
+## 版本對照（2026-12-21 新增）
+自 2027-01 起正式名單改用 v3（逐人分析）。每期同時把 v2 前 20 名存成對照名單 `data/shadow/YYYY-MM_v2.json`（期別 `YYYY-MM-v2`），
+每日追蹤與 trades.csv 一併記錄，但不列入正式統計（`overall`、各分組）。`reports/backtest_summary.json` 的
+「版本對照（同期）」分組比較同期的 v3 正式名單與 v2 對照名單。樣本少於 30 時只列數字，累積數期後再由 MY 判斷是否沿用 v3。

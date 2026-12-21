@@ -78,3 +78,32 @@ def test_otc_end_to_end(tmp_path):
     assert 'href="otc/"' in (tmp_path / "site/index.html").read_text(encoding="utf-8")
     assert (tmp_path / "site/otc/downloads/picks_2026-12-otc.csv").exists()
     assert (tmp_path / "reports/台股跌深內部人加碼_上櫃精選10檔_2026-12-otc.xlsx").exists()
+
+
+def test_trading_days_retries_failed_day_and_never_treats_it_as_holiday(monkeypatch):
+    import datetime as dt
+    import pytest
+    from insider import monthly
+    from insider.http import FetchError
+
+    calls = {}
+
+    def fake(c, d, market):
+        calls[d] = calls.get(d, 0) + 1
+        if d == dt.date(2026, 12, 15) and calls[d] == 1:
+            raise FetchError("逾時")
+        return {"1234": {}}
+
+    class C:
+        offline = False
+        def sleep(self, s): pass
+
+    monkeypatch.setattr(monthly, "day_quotes", fake)
+    days = monthly.trading_days(C(), dt.date(2026, 12, 14), dt.date(2026, 12, 16), "O")
+    assert [d for d, _ in days] == [dt.date(2026, 12, 14), dt.date(2026, 12, 15), dt.date(2026, 12, 16)]
+
+    def always_fail(c, d, market):
+        raise FetchError("逾時")
+    monkeypatch.setattr(monthly, "day_quotes", always_fail)
+    with pytest.raises(FetchError):
+        monthly.trading_days(C(), dt.date(2026, 12, 14), dt.date(2026, 12, 14), "O")

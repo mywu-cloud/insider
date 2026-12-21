@@ -14,6 +14,7 @@ import datetime as dt
 from ..http import Client
 from ..util import STOCK_CODE_RE, num, roc_to_date, roc_year
 
+T = 90  # 櫃買網站尖峰時常超過 30 秒（2026-12-21 試跑多日逾時）
 BASE = "https://www.tpex.org.tw"
 
 
@@ -35,7 +36,7 @@ def _f(fields: list[str], name: str) -> int:
 # ---------- 每日收盤行情 ----------
 def fetch_quotes(c: Client, d: dt.date) -> dict:
     return c.json("GET", f"{BASE}/www/zh-tw/afterTrading/otc?date={_slash(d)}&type=EW&response=json",
-                  key=f"{d}/tpex_quotes.json")
+                  key=f"{d}/tpex_quotes.json", timeout=T)
 
 
 def parse_quotes(j: dict) -> dict | None:
@@ -65,7 +66,7 @@ def parse_quotes(j: dict) -> dict | None:
 # ---------- 三大法人 ----------
 def fetch_insti(c: Client, d: dt.date) -> dict:
     return c.json("GET", f"{BASE}/www/zh-tw/insti/dailyTrade?type=Daily&sect=EW&date={_slash(d)}&response=json",
-                  key=f"{d}/tpex_insti.json")
+                  key=f"{d}/tpex_insti.json", timeout=T)
 
 
 def parse_insti(j: dict) -> dict | None:
@@ -87,7 +88,7 @@ def parse_insti(j: dict) -> dict | None:
 # ---------- 本益比／殖利率／淨值比 ----------
 def fetch_pe(c: Client, d: dt.date) -> dict:
     return c.json("GET", f"{BASE}/web/stock/aftertrading/peratio_analysis/pera_result.php?l=zh-tw"
-                         f"&d={roc_year(d)}/{d.month:02d}/{d.day:02d}&o=json", key=f"{d}/tpex_pe.json")
+                         f"&d={roc_year(d)}/{d.month:02d}/{d.day:02d}&o=json", key=f"{d}/tpex_pe.json", timeout=T)
 
 
 def parse_pe(j: dict) -> dict | None:
@@ -104,7 +105,7 @@ def parse_pe(j: dict) -> dict | None:
 # ---------- 櫃買指數 ----------
 def fetch_index_month(c: Client, d: dt.date) -> dict:
     return c.json("GET", f"{BASE}/www/zh-tw/indexInfo/inx?date={_slash(d)}&response=json",
-                  key=f"{d:%Y-%m}/tpex_index_{d}.json")
+                  key=f"{d:%Y-%m}/tpex_index_{d}.json", timeout=T)
 
 
 def parse_index_month(j: dict) -> dict[str, dict]:
@@ -124,7 +125,7 @@ def parse_index_month(j: dict) -> dict[str, dict]:
 # ---------- 除權除息 ----------
 def fetch_exright(c: Client, start: dt.date, end: dt.date) -> dict:
     return c.json("GET", f"{BASE}/www/zh-tw/bulletin/exDailyQ?startDate={_slash(start)}&endDate={_slash(end)}&response=json",
-                  key=f"tpex_exright_{start}_{end}.json")
+                  key=f"tpex_exright_{start}_{end}.json", timeout=T)
 
 
 def parse_exright_xr(j: dict) -> list[dict]:

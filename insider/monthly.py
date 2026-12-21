@@ -147,18 +147,29 @@ def day_insti(c: Client, d: dt.date, market: str = "L") -> dict | None:
 
 
 def trading_days(c: Client, start: dt.date, end: dt.date, market: str = "L") -> list[tuple[dt.date, dict]]:
-    out, d = [], start
+    """區間內交易日收盤行情。回應為空＝休市；連線失敗會在最後重試一輪，仍失敗就中止
+    （不可把抓不到的交易日當成休市，否則回落幅度與日均量會失真）。"""
+    out, failed, d = {}, [], start
     while d <= end:
         if d.weekday() < 5:
             try:
                 mi = day_quotes(c, d, market)
+                if mi:
+                    out[d] = mi
             except FetchError as e:
-                log.warning("%s 收盤行情失敗：%s", d, e)
-                mi = None
-            if mi:
-                out.append((d, mi))
+                if getattr(c, "offline", False):
+                    log.info("%s 離線無資料，視為休市", d)
+                else:
+                    log.warning("%s 收盤行情失敗，稍後重試：%s", d, e)
+                    failed.append(d)
         d += dt.timedelta(days=1)
-    return out
+    if failed:
+        c.sleep(60)
+        for d in failed:
+            mi = day_quotes(c, d, market)  # 再失敗就拋出 FetchError，本市場月報中止
+            if mi:
+                out[d] = mi
+    return sorted(out.items())
 
 
 def price_features(days: list[tuple[dt.date, dict]], t86s: dict[dt.date, dict]) -> dict[str, dict]:

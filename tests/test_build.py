@@ -24,3 +24,21 @@ def test_build_outputs(tmp_path):
     ws = wb["評分明細"]
     assert ws["V3"].value == "=ROUND(K3+L3+M3+N3+O3-U3,1)" and ws["B3"].value == "6191"
     assert wb["方法與免責"]["A1"].value == "篩選流程"
+
+
+def test_downloads(tmp_path):
+    import csv
+    data = tmp_path / "data"
+    shutil.copytree(ROOT / "data", data, ignore=shutil.ignore_patterns("raw"))
+    assert build_main.main(["--data-dir", str(data), "--out-dir", str(tmp_path)]) == 0
+    dl = tmp_path / "site/downloads"
+    assert (dl / "insider_2026-12.xlsx").exists() and (tmp_path / "index.html").exists()
+    raw = (dl / "picks_2026-12.csv").read_bytes()
+    assert raw.startswith(b"\xef\xbb\xbf")  # BOM：Excel 開啟不亂碼
+    rows = list(csv.reader((dl / "picks_2026-12.csv").open(encoding="utf-8-sig")))
+    assert rows[0][1] == "代號" and rows[1][1] == "6191" and rows[-1][0].startswith("免責聲明")
+    assert len([r for r in rows[1:] if r and r[0].isdigit()]) == 20
+    pool = list(csv.reader((dl / "pool_2026-12.csv").open(encoding="utf-8-sig")))
+    assert len([r for r in pool[1:] if r and r[0].isdigit()]) == 82
+    html = (tmp_path / "site/index.html").read_text(encoding="utf-8")
+    assert "downloads/picks_2026-12.csv" in html and "下載" in html

@@ -40,7 +40,7 @@ def track_data(data: Path, cohort: str) -> dict | None:
     return {"dates": dates, "avg": avg, "taiex": taiex, "rows": last_rows, "last": last}
 
 
-def build(data: Path = DATA, out: Path | None = None) -> Path:
+def build(data: Path = DATA, out: Path | None = None, downloads: list | None = None) -> Path:
     cur = json.loads((data / "picks/current.json").read_text(encoding="utf-8"))
     cohort = cur["cohort"]
     full = json.loads((data / "monthly" / f"{cohort}.json").read_text(encoding="utf-8"))
@@ -50,7 +50,7 @@ def build(data: Path = DATA, out: Path | None = None) -> Path:
     track = track_data(data, cohort)
     D = {"picks": picks, "pool": pool, "funnel": full["funnel"], "ctx": full["ctx"],
          "diff": {"new": full["diff"].get("new", []), "out": full["diff"].get("out", [])},
-         "track": track, "bt": json.loads(bt_p.read_text(encoding="utf-8")) if bt_p.exists() else None}
+         "track": track, "downloads": downloads or [], "bt": json.loads(bt_p.read_text(encoding="utf-8")) if bt_p.exists() else None}
     m = cur["insider_months"]
     w0, w1 = cur["price_window"]
     sub = {

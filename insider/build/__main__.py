@@ -9,8 +9,16 @@ from pathlib import Path
 
 from .. import DISCLAIMER
 from ..util import DATA, ROOT
-from . import html as html_mod
+from . import downloads, html as html_mod
 from .xlsx import build_workbook
+
+
+# Cloudflare Pages 以 repo 根目錄為輸出：首頁導向儀表板
+ROOT_INDEX = """<!DOCTYPE html><html lang="zh-Hant"><head><meta charset="utf-8">
+<meta http-equiv="refresh" content="0; url=site/"><title>台股跌深＋內部人加碼</title>
+<script>location.replace('site/'+location.search+location.hash)</script></head>
+<body style="font-family:sans-serif;background:#f6f7fb"><p>前往 <a href="site/">儀表板</a>…</p></body></html>
+"""
 
 
 def method_lines(cur: dict, full: dict) -> list[str]:
@@ -60,7 +68,9 @@ def main(argv=None) -> int:
     xp = out / "reports" / f"台股跌深內部人加碼精選20檔_{cur['cohort']}.xlsx"
     xp.parent.mkdir(parents=True, exist_ok=True)
     wb.save(xp)
-    hp = html_mod.build(data, out / "site/index.html")
+    dls = downloads.build(out / "site", data, cur, full, xp)
+    hp = html_mod.build(data, out / "site/index.html", dls)
+    (out / "index.html").write_text(ROOT_INDEX, encoding="utf-8")
     print(hp)
     print(xp)
     return 0

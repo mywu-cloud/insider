@@ -34,13 +34,34 @@ td.l,th.l{text-align:left}tr:hover td{background:#fafbff}tr.sel td{background:#e
 .dlb{display:inline-flex;align-items:center;gap:6px;padding:7px 12px;border:1px solid var(--line);border-radius:8px;background:#fff;color:var(--ink);text-decoration:none;font-size:13px;margin:4px 6px 4px 0}.dlb:hover{border-color:var(--acc);color:var(--acc)}.dlb em{font-style:normal;font-size:11px;padding:1px 6px;border-radius:5px;background:#eef2ff;color:var(--acc)}.mkt{display:flex;gap:6px;margin-bottom:10px}.mkt a{padding:5px 14px;border-radius:999px;border:1px solid var(--line);background:#fff;color:var(--ink);text-decoration:none;font-size:13px}.mkt a.on{background:var(--acc);color:#fff;border-color:var(--acc)}
 .dlb em.x{background:#e6f4ea;color:#188038}
 .mt{border-collapse:collapse;font-size:12.5px;width:auto}.mt td,.mt th{padding:6px 12px;text-align:left}
+
+header{padding:0;background:linear-gradient(135deg,#ffffff 0%,#f1f4ff 60%,#fdf1ef 100%);border-bottom:1px solid var(--line)}
+.hwrap{max-width:1400px;margin:0 auto;padding:18px 24px 14px}
+.htop{display:flex;justify-content:space-between;align-items:center;gap:10px;flex-wrap:wrap}.htop .mkt{margin:0}
+.legend{display:flex;gap:12px;font-size:11.5px;color:var(--mute);flex-wrap:wrap}.legend i{display:inline-block;width:8px;height:8px;border-radius:50%;margin-right:5px;vertical-align:middle}
+h1{margin:12px 0 10px;font-size:26px;letter-spacing:.5px}.h1m{font-size:18px;color:var(--acc);font-weight:600;margin-left:6px}
+.chips{display:flex;flex-wrap:wrap;gap:6px}.chip{font-size:12px;background:#fff;border:1px solid var(--line);border-radius:999px;padding:3px 10px;color:var(--ink)}.chip em{font-style:normal;color:var(--mute);margin-right:6px}
+.src{margin-top:8px;font-size:12px;color:var(--mute)}.src summary{cursor:pointer;width:max-content}.src div{margin-top:6px;line-height:1.7}
+.dash{display:grid;grid-template-columns:minmax(0,1.25fr) minmax(0,1fr);gap:12px;margin-bottom:12px}@media(max-width:1000px){.dash{grid-template-columns:1fr}}
+.funnel{display:flex;align-items:stretch;background:var(--card);border:1px solid var(--line);border-radius:14px;padding:14px 10px}
+.fs{flex:1;display:flex;flex-direction:column;justify-content:center;text-align:center;padding:4px 6px;border-radius:10px;min-width:0}.fs>span{display:block;font-size:12px;color:var(--mute)}.fs b{display:block;font-size:30px;line-height:1.2;margin:2px 0;color:var(--ink)}.fs b small,.st b small{font-size:12px;font-weight:500;color:var(--mute)}.fs em{font-style:normal;font-size:11px;color:var(--mute)}
+.fs.last{background:linear-gradient(135deg,#fde8e6,#fff5f4)}.fs.last b{color:var(--up)}
+.arr{display:flex;align-items:center;font-size:28px;color:#c3c9d6;padding:0 2px}
+.stats{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:8px}
+.st{background:var(--card);border:1px solid var(--line);border-radius:12px;padding:8px 12px;min-width:0}.st>span{font-size:11.5px;color:var(--mute);display:block}.st b{font-size:20px;display:block;line-height:1.3;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}.st em{font-style:normal;font-size:11px;color:var(--mute)}
+.dlbar{display:flex;flex-wrap:wrap;align-items:center;gap:4px;margin-bottom:14px}.dlh{font-size:12px;color:var(--mute);margin-right:4px}.dlbar .dlb{padding:4px 10px;font-size:12px;margin:0;border-radius:999px}
+.tabs{position:sticky;top:0;z-index:5;background:var(--bg);padding:6px 0;border-bottom:1px solid var(--line);gap:2px}.tabs button{border:0;background:transparent;border-radius:8px;padding:8px 14px;color:var(--mute);font-weight:500}.tabs button:hover{background:#eef1f8;color:var(--ink)}.tabs button.on{background:var(--acc);color:#fff}
+@media(max-width:560px){.tabs{flex-wrap:nowrap;overflow-x:auto;scrollbar-width:none}.tabs button{flex:0 0 auto}.legend{display:none}.hwrap{padding:14px 14px 12px}h1{font-size:21px}.h1m{display:block;margin:4px 0 0;font-size:15px}.fs b{font-size:24px}.funnel{padding:10px 4px}.arr{font-size:20px}.st b{font-size:17px}}
 </style></head><body>
-<header>__NAV__<h1>台股「跌深＋內部人加碼」__MARKET__精選 __N__ 檔 <span class="tag">__COHORT__ 期</span><span class="tag">規則 __RULES__</span></h1>
-<div class="sub">資料日 __BASE_DATE__（__MARKET__股）｜股價區間 __WIN__｜內部人持股：公開資訊觀測站 __MONTHS__（董監事、經理人、10%以上大股東「本人」）｜申報轉讓：觀測站「__MARKET__公司持股轉讓日報表」__WIN2__｜每日追蹤更新至 __TRACK_DATE__<br>
-規則：__LIQ__、依股本級距換算「等效增持%」、加碼連續性、董監持股水位、設質變化與申報轉讓扣分。台股慣例：<span class="up">紅＝上漲／買超／增加</span>、<span class="down">綠＝下跌／賣超／減少</span>、<span class="wn">橘＝風險警示</span></div></header>
+<header><div class="hwrap">
+<div class="htop">__NAV__<div class="legend"><span><i style="background:var(--up)"></i>上漲／買超／增加</span><span><i style="background:var(--down)"></i>下跌／賣超／減少</span><span><i style="background:var(--warn)"></i>風險警示</span></div></div>
+<h1>跌深＋內部人加碼 <span class="h1m">__MARKET__精選 __N__ 檔</span></h1>
+<div class="chips"><span class="chip"><em>期別</em>__COHORT__</span><span class="chip"><em>規則</em>__RULES__</span><span class="chip"><em>資料日</em>__BASE_DATE__</span><span class="chip"><em>股價區間</em>__WIN__</span><span class="chip"><em>內部人持股</em>__MONTHS__</span><span class="chip"><em>每日追蹤至</em>__TRACK_DATE__</span></div>
+<details class="src"><summary>資料來源與篩選規則</summary><div>內部人持股：公開資訊觀測站 __MONTHS__（董監事、經理人、10%以上大股東「本人」）｜申報轉讓：觀測站「__MARKET__公司持股轉讓日報表」__WIN2__<br>規則：__LIQ__、依股本級距換算「等效增持%」、加碼連續性、董監持股水位、設質變化與申報轉讓扣分。完整說明見「方法與說明」。</div></details>
+</div></header>
 <div class="wrap">
-<div class="kpis" id="kpis"></div>
-<div class="panel" id="dl" style="padding:12px 16px"></div>
+<div class="dash"><div class="funnel" id="funnel"></div><div class="stats" id="kpis"></div></div>
+<div class="dlbar" id="dl"></div>
 <div class="tabs"><button class="on" data-t="t1">排行總表</button><button data-t="t2">買入理由卡片</button><button data-t="t5">內部人持股變化</button><button data-t="t3">候選池（__CAND__ 檔）</button><button data-t="t6">每日追蹤</button><button data-t="t7">回測統計</button><button data-t="t4">方法與說明</button></div>
 <div id="t1">
  <div class="grid2">
@@ -83,7 +104,8 @@ const cls=v=>v>0?'up':(v<0?'down':'');const f1=v=>v==null||isNaN(v)?'—':(+v).t
 const nf=v=>v==null?'—':(v>0?'+':'')+v.toLocaleString();const risk=r=>(r.plr[2]-r.plr[0]>=5)||r.tr_m>0;
 const ptag=p=>`<span class="pt ${p==='連續加碼'?'c':p==='單月加碼'?'s':'m'}">${p}</span>`;
 const avgDD=(P.reduce((a,r)=>a+r.dd,0)/P.length).toFixed(1);const tot=P.reduce((a,r)=>a+r.d_lots,0);
-document.getElementById('kpis').innerHTML=[['精選檔數',P.length+' 檔'],['初篩跌深股',FN.deep+' 檔'],['內部人增持',FN.cand+' 檔'],['連續加碼（入選/候選）',`<span class="up">${FN.pick_pattern['連續加碼']} / ${FN.pattern['連續加碼']}</span>`],['設質上升≥5pt（候選）',`<span class="wn">${FN.pl_up} 檔</span>`],['有市場賣出申報（候選）',`<span class="wn">${FN.sell} 檔</span>`],['平均自高點跌幅',`<span class="down">${avgDD}%</span>`],['入選內部人合計增持',`<span class="up">${tot.toLocaleString()} 張</span>`]].map(k=>`<div class="kpi"><span>${k[0]}</span><b>${k[1]}</b></div>`).join('');
+document.getElementById('funnel').innerHTML=[['初篩跌深',FN.deep,'回落≥18%＋流動性'],['內部人增持',FN.cand,'兩個月持股增加'],['精選',P.length,'綜合評分前 '+P.length]].map((k,i)=>`<div class="fs${i===2?' last':''}"><span>${k[0]}</span><b>${k[1]}<small> 檔</small></b><em>${k[2]}</em></div>`).join('<div class="arr">›</div>');
+document.getElementById('kpis').innerHTML=[['平均自高點跌幅',`<span class="down">${avgDD}%</span>`,''],['入選內部人合計增持',`<span class="up">${tot.toLocaleString()}</span><small> 張</small>`,''],['連續加碼',`<span class="up">${FN.pick_pattern['連續加碼']||0}</span><small> 檔入選</small>`,`候選共 ${FN.pattern['連續加碼']||0} 檔`],['風險訊號（候選）',`<span class="wn">${FN.pl_up}</span><small> 設質升</small> <span class="wn">${FN.sell}</span><small> 市場賣出</small>`,'設質上升≥5pt／有市場賣出申報']].map(k=>`<div class="st"><span>${k[0]}</span><b>${k[1]}</b>${k[2]?`<em>${k[2]}</em>`:''}</div>`).join('');
 document.querySelectorAll('.tabs button').forEach(b=>b.onclick=()=>{document.querySelectorAll('.tabs button').forEach(x=>x.classList.remove('on'));b.classList.add('on');['t1','t2','t3','t4','t5','t6','t7'].forEach(t=>document.getElementById(t).style.display=t===b.dataset.t?'':'none')});
 const cols=[['rank','#'],['code','代號','l'],['name','名稱','l'],['tier','級距','l'],['score','綜合分'],['pattern','型態','l'],['close','收盤'],['dd','高點回落%'],['d_lots','增持(張)'],['eq_pct','等效增持%'],['dir_pct','董監持股率'],['rng','合理區間','l'],['pl','設質%(9→11)'],['tr_m','市場賣出申報(張)'],['cum','累計營收YoY%'],['eps','EPS'],['pe','本益比'],['pb','PB'],['yld','殖利率%'],['f10','外資10日'],['i10','投信10日']];
 let sk='score',sd=-1,sel=P[0].code;
@@ -188,7 +210,7 @@ if(!T||!T.rows.length){document.getElementById('t6').innerHTML='<div class="pane
 
 // ---- 下載 ----
 (function(){const L=D.downloads||[];const el=document.getElementById('dl');if(!L.length){el.style.display='none';return}
- el.innerHTML='<b style="font-size:13px;margin-right:8px">⬇ 下載</b>'+L.map(x=>`<a class="dlb" href="${x.href}" download="${x.name}"><em class="${x.fmt==='Excel'?'x':''}">${x.fmt}</em>${x.label}</a>`).join('')+'<span style="font-size:11.5px;color:var(--mute);margin-left:6px">CSV 為 UTF-8（含 BOM），Excel 可直接開啟</span>'})();
+ el.innerHTML='<span class="dlh">下載</span>'+L.map(x=>`<a class="dlb" href="${x.href}" download="${x.name}" title="${x.fmt==='CSV'?'UTF-8（含 BOM），Excel 可直接開啟':'含公式與每日追蹤工作表'}"><em class="${x.fmt==='Excel'?'x':''}">${x.fmt}</em>${x.label}</a>`).join('')})();
 
 function personHTML(r){const a=r.person;if(!a)return '';const s=a.sources||{};const RT={routine:'例行',opportunistic:'機會性',unknown:'未知'};
  const alt=r.alt?`<span style="color:var(--mute)">（${r.alt.rules}：${r.alt.score} 分、${r.alt.pattern}）</span>`:'';

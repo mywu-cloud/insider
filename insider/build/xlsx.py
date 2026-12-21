@@ -43,25 +43,38 @@ def build_workbook(P, POOL, X, track_rows=None):
     W(st,[16,18,22,12,12,18,32])
     # --- 評分明細 ---
     s2=wb.create_sheet('評分明細')
-    h2=['排名','代號','名稱','級距','增持占股本%','等效增持%','增持強度(15)','連續性(5)','增持張數(5)','持股水位(5)','內部人小計(30)','跌深(15)','基本面(25)','估值(15)','法人(15)','質押>30%','設質上升','市場賣出','EPS≤0','增持過小','扣分合計','綜合分']
-    s2.append(['各項得分（等效增持% 以公式引用規模級距表；綜合分＝ROUND(五面向−扣分,1)）']);s2['A1'].font=Font(name=F,bold=True,size=12)
+    v3=bool(P) and 'who' in P[0]['s']
+    if v3:  # v3：內部人 30＝強度 12＋連續 4＋誰買群聚 6＋例行 3＋水位 5（docs/03）
+        IN=[('增持強度(12)','int'),('連續性(4)','con'),('誰買／群聚(6)','who'),('例行性(3)','rt'),('持股水位(5)','lvl')]
+        PEN=[('質押>30%','質押'),('設質上升','設質'),('市場賣出','市場賣出'),('董事長賣出','董事長'),('EPS≤0','EPS'),('增持過小','增持<'),('現增私募>50%','現增私募')]
+        eqlabel='等效增持%(調整後)'
+    else:
+        IN=[('增持強度(15)','int'),('連續性(5)','con'),('增持張數(5)','lots'),('持股水位(5)','lvl')]
+        PEN=[('質押>30%','質押'),('設質上升','設質'),('市場賣出','市場賣出'),('EPS≤0','EPS'),('增持過小','增持<')]
+        eqlabel='等效增持%'
+    ni,npn=len(IN),len(PEN)
+    c_in0=7;c_ins=c_in0+ni;c_dd=c_ins+1;c_pen0=c_dd+4;c_pent=c_pen0+npn;c_sc=c_pent+1
+    h2=['排名','代號','名稱','級距','增持占股本%' if not v3 else '調整後增持占股本%',eqlabel]+[a for a,_ in IN]+['內部人小計(30)','跌深(15)','基本面(25)','估值(15)','法人(15)']+[a for a,_ in PEN]+['扣分合計','綜合分']
+    s2.append(['各項得分（等效增持% 以公式引用規模級距表；綜合分＝ROUND(五面向−扣分,1)；規則 '+X['rules']+'）']);s2['A1'].font=Font(name=F,bold=True,size=12)
     s2.append(h2);H(s2,2,len(h2))
     for i,r in enumerate(P):
-        row=3+i;s=r['s'];pen=r['pen']
-        g=lambda k:next((v for kk,v in pen.items() if kk.startswith(k)),0)
-        s2.append([r['rank'],r['code'],r['name'],r['tier'],r['d_pct_sh']/100,f"=E{row}*INDEX('規模級距表'!$F$2:$F$8,MATCH(D{row},'規模級距表'!$A$2:$A$8,0))",
-          s['int'],s['con'],s['lots'],s['lvl'],f'=SUM(G{row}:J{row})',s['dd'],s['fund'],s['val'],s['inst'],
-          g('質押'),g('設質'),g('市場'),g('EPS'),g('增持<'),f'=SUM(P{row}:T{row})',f'=ROUND(K{row}+L{row}+M{row}+N{row}+O{row}-U{row},1)'])
+        row=3+i;sc=r['s'];pen=r['pen']
+        g=lambda k:sum(v for kk,v in pen.items() if k in kk)
+        pctsh=(r['adj_lots']/r['sh']*100 if v3 and r.get('adj_lots',0)>0 else (0 if v3 else r['d_pct_sh']))/100
+        s2.append([r['rank'],r['code'],r['name'],r['tier'],pctsh,f"=E{row}*INDEX('規模級距表'!$F$2:$F$8,MATCH(D{row},'規模級距表'!$A$2:$A$8,0))"]
+          +[sc[k] for _,k in IN]+[f'=SUM({L(c_in0)}{row}:{L(c_ins-1)}{row})',sc['dd'],sc['fund'],sc['val'],sc['inst']]
+          +[g(k) for _,k in PEN]+[f'=SUM({L(c_pen0)}{row}:{L(c_pent-1)}{row})',f'=ROUND({L(c_ins)}{row}+{L(c_ins+1)}{row}+{L(c_ins+2)}{row}+{L(c_ins+3)}{row}+{L(c_ins+4)}{row}-{L(c_pent)}{row},1)'])
     base(s2,3,2+n)
     for row in s2.iter_rows(min_row=3,max_row=2+n):
         row[4].number_format='0.000%';row[5].number_format='0.00%'
-        for c in row[6:22]: c.number_format='0.0;-0.0;-'
-        for c in row[15:21]: c.font=Font(name=F,size=10,color=ORG)
-        row[21].font=Font(name=F,size=10,bold=True,color=RED)
+        for c in row[6:c_sc]: c.number_format='0.0;-0.0;-'
+        for c in row[c_pen0-1:c_pent]: c.font=Font(name=F,size=10,color=ORG)
+        row[c_sc-1].font=Font(name=F,size=10,bold=True,color=RED)
     r0=4+n;s2.cell(r0,3,'平均').font=Font(name=F,bold=True)
-    for c in list(range(7,16))+[22]:
+    for c in list(range(7,c_pen0))+[c_sc]:
         s2.cell(r0,c,f'=AVERAGE({L(c)}3:{L(c)}{2+n})').number_format='0.0'
-    W(s2,[5,7,10,14,10,10,9,8,9,9,10,8,9,8,8,8,8,8,7,8,8,8])
+    W(s2,[5,7,10,14,10,10]+[9]*(c_sc-6))
+    SC=L(c_sc)
     s2.freeze_panes='E3'
     # --- 精選20 ---
     ws=wb.create_sheet(f'精選{X.get("n",20)}檔',0)
@@ -72,7 +85,7 @@ def build_workbook(P, POOL, X, track_rows=None):
     pct=lambda v:None if v is None else v/100
     for i,r in enumerate(P):
         row=5+i
-        ws.append([r['rank'],r['code'],r['name'],r['theme'],r['tier'],f"=INDEX('評分明細'!$V:$V,MATCH(B{row},'評分明細'!$B:$B,0))",r['pattern'],r['close'],pct(r['dd']),pct(r['ch2m']),r['d_lots'],r['d_pct_sh']/100,
+        ws.append([r['rank'],r['code'],r['name'],r['theme'],r['tier'],f"=INDEX('評分明細'!${SC}:${SC},MATCH(B{row},'評分明細'!$B:$B,0))",r['pattern'],r['close'],pct(r['dd']),pct(r['ch2m']),r['d_lots'],r['d_pct_sh']/100,
           f"=INDEX('評分明細'!$F:$F,MATCH(B{row},'評分明細'!$B:$B,0))",(None if r['dir_pct']>100 else r['dir_pct']/100),r['rng'],r['plr'][0]/100,r['plr'][2]/100,r['tr_m'],r['tr_nm'],
           pct(r['cum']),pct(r['yoy']),r['eps'],pct(r['opm']),r['pe'],r['pb'],pct(r['yld']),r['f10'],r['i10'],r['f2m'],r['i2m'],r['core'],r['note']])
     base(ws,5,4+n,31)

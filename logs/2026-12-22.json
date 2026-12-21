@@ -1,0 +1,17 @@
+[
+ {
+  "date": "2026-12-22",
+  "job": "daily",
+  "started_at": "2026-12-22T02:10:43+08:00",
+  "result": "non_trading_day",
+  "requests": [
+   {
+    "key": "2026-12-22/MI_INDEX.json",
+    "source": "net",
+    "ok": true,
+    "status": 200,
+    "sec": 0.83
+   }
+  ]
+ }
+]

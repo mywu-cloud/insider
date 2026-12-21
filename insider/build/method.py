@@ -2,6 +2,7 @@
 from __future__ import annotations
 
 import html
+import math
 
 from .. import DISCLAIMER
 from ..markets import MARKETS, screen
@@ -12,6 +13,22 @@ def _liq(scr: dict) -> str:
         return (f"區間日均成交金額 ≥{scr['avg_amt_min_wan']:,} 萬元，且日均成交量 ≥{scr['avg_vol_min_lots']:,} 張"
                 "（以成交金額衡量進出難易度，張數只是排除成交極少股票的安全網）")
     return f"區間日均成交量 ≥{scr['avg_vol_min_lots']:,} 張"
+
+
+def _pool_lines(f: dict, scr: dict, mk: str, w: list) -> list[str]:
+    steps = scr.get("drawdown_steps") or [scr["drawdown_max"]]
+    need = math.ceil(scr["n_picks"] * scr.get("min_cand_ratio", 0))
+    rule = (f"回落門檻採階梯式放寬：先用 {-steps[0]}%，若內部人增持候選少於 {need} 檔（精選檔數 ×{scr.get('min_cand_ratio')}），"
+            f"依序放寬到 {'、'.join(f'{-x}%' for x in steps[1:])}（下限）。" if len(steps) > 1 else "")
+    used = f.get("dd_used", scr["drawdown_max"])
+    if isinstance(f.get("all"), int):
+        a = (f"A. 回落池：{mk}普通股 {f['all']:,} 檔中，{_liq(scr)}"
+             + (f"：{f['liquid']:,} 檔" if f.get("liquid") else "")
+             + f"；股價區間（{w[0]}→{w[1]}）自區間最高價回落 ≥{-used}%：{f.get('deep', '—')} 檔"
+             + ("（本期已放寬）" if used != steps[0] else "") + "。")
+        steps_txt = "；".join(f"≥{-x['drawdown']}% {x['deep']} 檔→候選 {x['cand']}" for x in f.get("dd_steps", []))
+        return [a] + ([rule] if rule else []) + ([f"本期各階：{steps_txt}。"] if len(f.get("dd_steps", [])) > 1 else [])
+    return [f"A. 回落池：{_liq(scr)}，且自區間最高價回落 ≥{-steps[0]}%。"] + ([rule] if rule else [])
 
 
 def sections(cur: dict, market: str) -> list[tuple[str, list[str]]]:
@@ -25,11 +42,9 @@ def sections(cur: dict, market: str) -> list[tuple[str, list[str]]]:
     out = [
         ("篩選流程", [
             f"本頁只含{mk}股；{other}股另有獨立名單與頁面（上市、上櫃分開篩選、分開追蹤與回測）。",
-            f"A. 跌深池：{mk}普通股 {f.get('all', '—'):,} 檔中，股價區間（{w[0]}→{w[1]}）自區間最高價回落 ≥{-scr['drawdown_max']}%，"
-            f"且{_liq(scr)}：{f.get('deep', '—')} 檔。" if isinstance(f.get('all'), int) else
-            f"A. 跌深池：自區間最高價回落 ≥{-scr['drawdown_max']}%，且{_liq(scr)}。",
+            *_pool_lines(f, scr, mk, w),
             f"B. 候選池：董監事、經理人、10% 以上大股東「本人」持股合計 {m[2]} 較 {m[0]} 增加：{f.get('cand', '—')} 檔；再查 {m[1]} 判斷連續性。",
-            f"C. 綜合評分 → 人工剔除規則 → 取前 {scr['n_picks']} 檔。",
+            f"C. 綜合評分 → 人工剔除規則 → 取前 {scr['n_picks']} 檔（符合條件不足時照實際檔數發布，不硬湊）。",
         ]),
         ("評分（滿分 100，各子項四捨五入至小數 1 位）", [
             ("① 內部人 30（v3 逐人分析）：加碼強度 12（以「調整後淨增持」換算等效增持%，log 尺度）＋連續性 4（連續 4／單月 2／增減互見 0）"
@@ -38,7 +53,8 @@ def sections(cur: dict, market: str) -> list[tuple[str, list[str]]]:
             if v3 else
             ("① 內部人 30（v2 全體合計）：增持強度 15（log10(1+等效增持%×100)/log10(301)×15）＋連續性 5（連續 5／單月 2.5／增減互見 0）"
              "＋增持張數 5（log 尺度）＋持股水位 5。"),
-            "② 跌深 15：(−回落% − 18) / 30 × 15，限 0～15。",
+            ("② 跌深 15：回落幅度在流動性合格股票中的百分位 ×15（跌最深＝15、跌最少＝0；門檻放寬的月份仍有鑑別度）。"
+             if v3 else "② 跌深 15：(−回落% − 18) / 30 × 15，限 0～15。"),
             "③ 基本面 25：累計營收年增 (x+10)/60×10＋當月營收年增 (x+10)/60×5＋EPS>0 得 5＋營益率>5% 時 opm/20×5（金融股無營益率而 EPS>0 給 3）。",
             "④ 估值 15：本益比 (30−PE)/25×6＋淨值比 (4−PB)/3.4×5＋殖利率 y/6×4。",
             "⑤ 法人 15：近 10 日外資＋投信 >0 得 6、區間合計 >0 得 5、投信近 10 日或區間任一 >0 得 4。",

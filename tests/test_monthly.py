@@ -75,6 +75,63 @@ def test_gather_pipeline_with_stubbed_sources(monkeypatch, tmp_path):
     assert out["doc"]["picks"][0]["code"] == "1111" and out["doc"]["disclaimer"]
 
 
+def _stub(monkeypatch, px, hist):
+    from insider.sources import mops, openapi, twse
+    days = {dt.date(2026, 12, d): d for d in (1, 2, 3, 4)}
+    monkeypatch.setattr(twse, "fetch_mi_index", lambda c, d: d)
+    monkeypatch.setattr(twse, "parse_mi_index", lambda d: None if d not in days else {"prices": {
+        k: {"close": v[days[d] - 1], "high": v[days[d] - 1], "vol_lots": 3000, "amt_wan": 5000, "name": k} for k, v in px.items()},
+        "taiex": None, "n_rows": 3})
+    monkeypatch.setattr(twse, "fetch_t86", lambda c, d: d)
+    monkeypatch.setattr(twse, "parse_t86", lambda d: {})
+    monkeypatch.setattr(twse, "fetch_bwibbu", lambda c, d: d)
+    monkeypatch.setattr(twse, "parse_bwibbu", lambda d: {"1111": {"pe": 10, "pb": 1, "yield_pct": 3}})
+    rows = lambda held: [{"title": "董事長本人", "name": "某", "held": held, "pledged": 0}]
+    monkeypatch.setattr(openapi, "fetch", lambda c, n, tag: n)
+    monkeypatch.setattr(openapi, "parse_t187ap11", lambda x: {})
+    monkeypatch.setattr(openapi, "parse_t187ap03", lambda x: {k: {"shares": 50_000_000, "capital": 500_000_000} for k in px})
+    monkeypatch.setattr(openapi, "parse_t187ap05", lambda x: {"1111": {"ym": "11511", "yoy": 10.0, "cum_yoy": 5.0, "industry": "測試"}})
+    monkeypatch.setattr(openapi, "parse_t187ap14", lambda x: {"1111": {"year": "115", "q": "3", "eps": 1.0, "rev": 100, "op": 10}})
+    monkeypatch.setattr(mops, "fetch_stapap1", lambda c, code, y, m: (code, m))
+    monkeypatch.setattr(mops, "parse_stapap1", lambda k: rows(hist[k]) if k in hist else [])
+    monkeypatch.setattr(mops, "fetch_t56sb12", lambda c, d, report="SY": "")
+    monkeypatch.setattr(twse, "fetch_twt49u", lambda c, s, e: {"stat": "OK", "fields": [], "data": []})
+    monkeypatch.setattr(monthly, "window_start", lambda run: dt.date(2026, 12, 1))
+
+
+def test_stepped_drawdown_loosens_until_enough_candidates(monkeypatch, tmp_path):
+    """階梯式放寬：−18% 候選不足 n_picks×1.5 時放寬到 −12%、−8%；足夠就停在第一階。dd_pct 給 v3 跌深計分。"""
+    px = {"1111": [100, 100, 80, 70], "2222": [100, 100, 95, 90], "3333": [100, 99, 98, 98]}
+    hist = {("1111", 9): 1_000_000, ("1111", 10): 1_100_000, ("1111", 11): 1_200_000,
+            ("2222", 9): 1_000_000, ("2222", 10): 1_100_000, ("2222", 11): 1_200_000}
+    _stub(monkeypatch, px, hist)
+    base = monthly.screen("L")
+    monkeypatch.setattr(monthly, "screen", lambda m: dict(base, n_picks=2, min_cand_ratio=1.0))
+    g = monthly.gather(dt.date(2026, 12, 16), None, tmp_path)
+    assert [(x["drawdown"], x["deep"], x["cand"]) for x in g["dd_steps"]] == [(-18, 1, 1), (-12, 1, 1), (-8, 2, 2)]
+    assert g["dd_used"] == -8 and g["liquid_n"] == 3 and sorted(x["code"] for x in g["inputs"]) == ["1111", "2222"]
+    pct = {x["code"]: x["dd_pct"] for x in g["inputs"]}
+    assert pct["1111"] > pct["2222"]
+    monkeypatch.setattr(monthly, "screen", lambda m: dict(base, n_picks=1, min_cand_ratio=1.0))
+    g2 = monthly.gather(dt.date(2026, 12, 16), None, tmp_path / "b")
+    assert g2["dd_used"] == -18 and len(g2["dd_steps"]) == 1
+
+
+def test_v3_drawdown_score_uses_rank():
+    """v3 跌深 15 分＝回落百分位 ×15；v2 維持原公式（迴歸基準不變）。"""
+    from insider.analysis import person, scoring
+    R = lambda *xs: [{"title": t, "name": n, "held": h * 1000, "pledged": 0} for t, n, h in xs]
+    m0 = R(("董事長本人", "甲", 10000))
+    m1 = R(("董事長本人", "甲", 11000))
+    pa = person.analyze([m0, m0, m1])
+    inp = dict(code="9999", name="測試", close=50, ch2m=-5, dd=-10, vol=2000, f2m=0, i2m=0, f10=0, i10=0, yld=3, pe=12,
+               pb=1.2, ind="", yoy=10, cum=10, eps=2, opm=10, sh=100000,
+               hold=[(10000, 0, 10000), (10000, 0, 10000), (11000, 0, 11000)], tr={"m": 0, "nm": 0, "det": ""}, dd_pct=80.0)
+    r = scoring.score_v3(inp, pa)
+    assert r["s"]["dd"] == 12.0 and r["v2"]["s"]["dd"] == 0
+    assert r["score"] == round(r["s"]["ins"] + 12.0 + r["s"]["fund"] + r["s"]["val"] + r["s"]["inst"] - r["pen_total"], 1)
+
+
 def test_early_preview_and_diff(tmp_path):
     from insider import early
     from insider.analysis import prototype_io

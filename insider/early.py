@@ -25,6 +25,7 @@ def build_preview(g: dict, cohort: str, run_date: str) -> dict:
     scored, rules, _ = score_all(g)
     res = select(scored, n=screen(market)["n_picks"])
     f = funnel_stats(res, all_n=g["all_n"], deep_n=g["deep_n"])
+    f.update({k: g[k2] for k, k2 in (("liquid", "liquid_n"), ("dd_used", "dd_used"), ("dd_steps", "dd_steps")) if k2 in g})
     return {
         "cohort": cohort, "market": market, "run_date": run_date, "status": "預覽（未定案，16 日正式月報為準）",
         "insider_months": g["months"], "price_window": g["window"], "rules_version": rules,

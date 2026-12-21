@@ -42,3 +42,22 @@ def test_downloads(tmp_path):
     assert len([r for r in pool[1:] if r and r[0].isdigit()]) == 82
     html = (tmp_path / "site/index.html").read_text(encoding="utf-8")
     assert "downloads/picks_2026-12.csv" in html and "下載" in html
+
+
+def test_workbook_v3_layout_scores_point_to_score_column():
+    """v3 評分明細欄位與 v2 不同（強度12/連續4/誰買6/例行3/水位5），精選表的綜合分要引用正確欄。"""
+    import json
+    from pathlib import Path
+    from openpyxl.utils import get_column_letter
+    from insider.build.xlsx import build_workbook
+    d = json.loads(Path("data/monthly/2026-12-otc.json").read_text(encoding="utf-8"))
+    P = sorted([r for r in d["pool"] if r.get("picked")], key=lambda r: r["rank"])
+    X = {"cohort": "2026-12-otc", "base": "2026-12-17", "rules": "v3-person", "months": ["115/09", "115/10", "115/11"],
+         "rev_month": "11 月", "eps_label": "前三季", "n": 10, "market": "上櫃",
+         "wk_labels": [""] * 10, "method": []}
+    wb = build_workbook(P, d["pool"], X, [])
+    s2 = wb["評分明細"]
+    hdr = [c.value for c in s2[2]]
+    assert "誰買／群聚(6)" in hdr and "現增私募>50%" in hdr and hdr[-1] == "綜合分"
+    sc = get_column_letter(len(hdr))
+    assert f"'評分明細'!${sc}:${sc}" in wb.worksheets[0]["F5"].value

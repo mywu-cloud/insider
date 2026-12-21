@@ -8,6 +8,11 @@ on:
       date:
         description: 執行日 YYYY-MM-DD（留空＝今天）
         required: false
+      market:
+        description: 市場（all＝上市＋上櫃、L＝上市、O＝上櫃）
+        type: choice
+        options: [all, L, O]
+        default: all
       force:
         description: 已發布期仍覆寫（慎用）
         type: boolean
@@ -38,6 +43,7 @@ jobs:
           args=""
           [ -n "${{ inputs.date }}" ] && args="$args --date ${{ inputs.date }}"
           [ "${{ inputs.force }}" = "true" ] && args="$args --force"
+          [ -n "${{ inputs.market }}" ] && args="$args --market ${{ inputs.market }}"
           python -m insider.monthly $args | tee run.txt
       - name: 產生儀表板與 Excel
         if: always()
@@ -49,7 +55,7 @@ jobs:
           git config user.email "41898282+github-actions[bot]@users.noreply.github.com"
           git add data/picks data/shadow data/monthly data/insider data/events data/transfers logs reports site index.html || true
           if git diff --cached --quiet; then echo "無變更"; exit 0; fi
-          cohort=$(python -c "import json;print(json.load(open('data/picks/current.json'))['cohort'])")
-          git commit -m "data: ${cohort} 月報選股"
+          cohort=$(git diff --cached --name-only data/picks | sed -n 's#data/picks/\(20[0-9-]*\(-otc\)\?\)\.json#\1#p' | head -1)
+          git commit -m "data: ${cohort:-月報} 月報選股"
           git pull --rebase
           git push

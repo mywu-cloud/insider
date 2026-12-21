@@ -264,6 +264,8 @@ def run_day(d: dt.date, client: Client, paths: Paths, force: bool = False) -> di
                       load_history(paths, before=date), transfers)
     _write_csv(out_csv, DAILY_FIELDS, rows)
     trades = rebuild_trades(paths, cohorts, index)
+    from .backtest import summarize
+    summarize(paths.data)
     status.update(result="ok", tracked=len(rows), trades_open=sum(t["status"] == "open" for t in trades),
                   sec=round(time.monotonic() - t0, 1))
     return status

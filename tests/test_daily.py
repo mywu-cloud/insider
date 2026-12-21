@@ -89,3 +89,28 @@ def test_missing_data_marked_not_guessed():
     r = rows[0]
     assert "close" not in r and "cum_ret" not in r
     assert "行情資料暫缺" in r["note"] and "法人資料暫缺" in r["note"] and "轉讓日報暫缺" in r["note"]
+
+
+def test_backtest_summary(tmp_path):
+    from insider import backtest
+    data = tmp_path / "data"
+    (data / "backtest").mkdir(parents=True)
+    rows = []
+    for i in range(12):
+        rows.append({k: "" for k in daily.TRADE_FIELDS} | {
+            "cohort": "2026-12", "code": f"{1000 + i}", "name": "x", "tier": "S1 小型" if i < 6 else "S5 大型",
+            "score": str(80 - i), "pattern": "連續加碼" if i % 2 else "單月加碼", "pledge_up": "false",
+            "market_sale": "true" if i == 0 else "false", "ret_5d": str((i - 5) / 100), "excess_5d": str((i - 6) / 100),
+            "status": "open"})
+    with open(data / "backtest/trades.csv", "w", encoding="utf-8", newline="") as f:
+        w = csv.DictWriter(f, fieldnames=daily.TRADE_FIELDS)
+        w.writeheader()
+        w.writerows(rows)
+    s = backtest.summarize(data, tmp_path / "reports")
+    o = s["overall"]["5d"]
+    assert o["n"] == 12 and o["note"] == "樣本不足" and o["win_rate"] == round(6 / 12, 4)
+    assert abs(o["mean"] - sum((i - 5) / 100 for i in range(12)) / 12) < 1e-9
+    assert s["groups"]["分數"]["前 10 名"]["5d"]["n"] == 10
+    assert s["groups"]["風險訊號"]["有設質上升或市場賣出"]["5d"]["n"] == 1
+    assert s["groups"]["群聚"].startswith("資料暫缺")
+    assert s["overall"]["20d"] == {"n": 0}

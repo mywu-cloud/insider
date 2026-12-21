@@ -67,3 +67,9 @@ def test_cards_have_same_charts_as_detail():
     from pathlib import Path
     h = Path("site/index.html").read_text(encoding="utf-8")
     assert 'class="cch"' in h and "function drawCharts" in h and "cardCharts" in h
+
+
+def test_wide_tables_freeze_name_columns():
+    from pathlib import Path
+    h = Path("site/index.html").read_text(encoding="utf-8")
+    assert "function freeze(" in h and "['tb','th','tp','tt']" in h

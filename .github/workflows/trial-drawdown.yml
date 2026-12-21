@@ -1,0 +1,22 @@
+name: 研究：回落門檻掃描（不發布）
+on:
+  push:
+    branches: [trial/drawdown-scan]
+jobs:
+  scan:
+    runs-on: ubuntu-latest
+    timeout-minutes: 120
+    env:
+      TZ: Asia/Taipei
+    strategy:
+      fail-fast: false
+      matrix:
+        market: [L, O]
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-python@v5
+        with:
+          python-version: "3.11"
+          cache: pip
+      - run: pip install -r requirements.txt
+      - run: python scripts/drawdown_scan.py ${{ matrix.market }}

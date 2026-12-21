@@ -1,0 +1,11 @@
+# 規模級距（實收資本額，億元）。base 依「公開發行公司董事監察人股權成數及查核實施規則」；
+# 合理區間為實務參考值（MY 2026-12-18 確認），可調整。
+tiers:
+  - {id: S1, name: 小型,       cap_max: 10,     base: 0.10, base_le_3e8: 0.15, range: [0.15, 0.60]}
+  - {id: S2, name: 中小型,     cap_max: 20,     base: 0.075, range: [0.12, 0.50]}
+  - {id: S3, name: 中型,       cap_max: 40,     base: 0.05, range: [0.10, 0.40]}
+  - {id: S4, name: 中大型,     cap_max: 100,    base: 0.04, range: [0.08, 0.35]}
+  - {id: S5, name: 大型,       cap_max: 500,    base: 0.03, range: [0.05, 0.30]}
+  - {id: S6, name: 權值股,     cap_max: 1000,   base: 0.02, range: [0.03, 0.20]}
+  - {id: S7, name: 超大型權值, cap_max: null,   base: 0.01, range: [0.01, 0.10]}
+equivalent_scale: 0.15   # 等效增持% = 增持占股本% × (0.15 / base)

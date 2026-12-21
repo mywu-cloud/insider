@@ -1,0 +1,39 @@
+# 08｜時程與維運
+
+## 每月時程（台灣時間）
+| 時間 | 工作 | 執行者 |
+|---|---|---|
+| 每個交易日 16:40 | 每日追蹤＋全市場事前轉讓日報 | GitHub Actions `daily.yml` |
+| 每月 10 日 16:50 | 早鳥初篩（預覽名單） | GitHub Actions `early.yml` |
+| 每月 16 日 16:25 | 完整月報、逐人分析、選股、更新 current.json | GitHub Actions `monthly.yml` |
+| 每月 16 日 17:30 | 讀 repo 結果 → 上傳 Drive、推播月報摘要 | Claude 雲端排程（不需 MY 電腦） |
+| 每個交易日 17:20 | 讀 repo 結果 → 推播每日追蹤摘要 | Claude 雲端排程 |
+| 入選後第 60 個交易日 | 結案、寫入回測 | `daily.yml` 內處理 |
+
+## cron（GitHub Actions 用 UTC）
+- daily：`40 8 * * 1-5`（16:40 台灣）
+- early：`50 8 10 * *`
+- monthly：`25 8 16 * *`
+- 若 10、16 日遇週末或連假：仍執行（月報資料不受交易日影響），股價用前一交易日。
+
+## GitHub 內建排程延遲的備援
+MY 現有的 Claude 排程（每個交易日 20:43、21:17）已在用 `gh workflow run` 觸發多個 repo 的 workflow，因為 GitHub 內建 cron 延遲嚴重。上線後：
+- 三個 workflow 都要支援 `workflow_dispatch`（參數：`date`、`month`、`backfill`）。
+- 請 MY 把 `mywu-cloud/insider` 的 `daily.yml` 加入那兩個觸發排程（作為補跑）；workflow 要能偵測「當日資料已存在」而直接結束，避免重複。
+
+## 與現有 Claude 排程的關係
+- 現有排程「台股跌深＋內部人加碼精選20檔（每月16日 16:25）」目前用 MY 的 Chrome 直接抓資料、在雲端產出報表。
+- 本 repo 的 `monthly.yml` 穩定運作 2 期後，把該排程改為：讀取本 repo `data/picks/current.json`、`reports/*.xlsx`、`site/index.html` → 上傳 Drive → 推播摘要。**改排程由 MY 決定**。
+
+## 境外 IP 風險（第一優先驗證）
+GitHub-hosted runner 在美國。證交所／觀測站是否擋境外 IP 未知。
+1. 第一個 PR 加 `probe.yml`（workflow_dispatch），對每個端點各打一次，輸出狀態碼與筆數。
+2. 結果寫回本文件。
+3. 若被擋：
+   - 方案 A：self-hosted runner 裝在 MY 的 Mac（需 MY 同意與設定）。
+   - 方案 B：維持 Claude 排程＋MY 的 Chrome 抓資料，把抓到的原始資料 commit 進本 repo，Actions 只負責計算與產出。
+
+## 失敗處理
+- 任一端點失敗：重試 3 次（指數退避）；仍失敗則該欄標「資料暫缺」，workflow 不中斷，摘要註明。
+- 觀測站 WAF：見 `docs/02`。
+- 每次執行寫 `logs/YYYY-MM-DD.json`（各端點狀態、筆數、耗時）。

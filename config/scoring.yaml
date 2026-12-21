@@ -1,0 +1,22 @@
+# 詳細定義見 docs/03-screening-scoring.md
+screen: {drawdown_max: -18, avg_vol_min_lots: 1000}
+versions:
+  v2-2026-12-18:   # 第一期使用（迴歸測試基準）
+    insider: {intensity: 15, continuity: 5, lots: 5, level: 5}
+  v3-person:       # 逐人分析上線後
+    insider: {intensity: 12, continuity: 4, who_cluster: 6, routine: 3, level: 5}
+common:
+  drawdown: {start: 18, span: 30, max: 15}
+  fundamental: {cum: 10, yoy: 5, eps_pos: 5, opm: 5, fin_no_opm: 3}
+  valuation: {pe: 6, pb: 5, yield: 4}
+  institution: {net10: 6, net_window: 5, trust_any: 4}
+penalty:
+  pledge_over_30: 5
+  pledge_up_5pt: 5
+  market_sale_big: 8      # >= 50% 調整後淨增持 或 >= 股本 0.5%
+  market_sale_small: 3
+  chair_market_sale: 3    # v3
+  eps_nonpos: 10
+  small_increase: {pts: 8, lots_default: 30, lots_s6_s7: 10}
+  ci_share_over_50: 3     # v3
+manual_exclude: {pe_over: 150, negative_opm_positive_eps: true}

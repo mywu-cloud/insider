@@ -61,3 +61,9 @@ def test_workbook_v3_layout_scores_point_to_score_column():
     assert "誰買／群聚(6)" in hdr and "現增私募>50%" in hdr and hdr[-1] == "綜合分"
     sc = get_column_letter(len(hdr))
     assert f"'評分明細'!${sc}:${sc}" in wb.worksheets[0]["F5"].value
+
+
+def test_cards_have_same_charts_as_detail():
+    from pathlib import Path
+    h = Path("site/index.html").read_text(encoding="utf-8")
+    assert 'class="cch"' in h and "function drawCharts" in h and "cardCharts" in h

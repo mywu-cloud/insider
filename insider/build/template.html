@@ -21,7 +21,7 @@ td.l,th.l{text-align:left}tr:hover td{background:#fafbff}tr.sel td{background:#e
 .pt{display:inline-block;padding:1px 7px;border-radius:6px;font-size:11px}.pt.c{background:#fde8e6;color:var(--up)}.pt.s{background:#eef2ff;color:var(--acc)}.pt.m{background:#f1f3f5;color:#555}
 .bar{height:7px;border-radius:4px;background:#e9edf5;overflow:hidden;width:70px;display:inline-block;vertical-align:middle}.bar i{display:block;height:100%;background:linear-gradient(90deg,#ff9a8b,#d93025)}
 .grid2{display:grid;grid-template-columns:minmax(0,1.15fr) minmax(0,1fr);gap:18px}.grid2>div{min-width:0}@media(max-width:1050px){.grid2{grid-template-columns:1fr}}
-.cards{display:grid;grid-template-columns:repeat(auto-fill,minmax(min(420px,100%),1fr));gap:14px}.card{min-width:0}.card ul li{white-space:normal;overflow-wrap:anywhere}.panel{overflow-x:auto}.mt td,.mt th{white-space:normal}
+.cards{display:grid;grid-template-columns:repeat(auto-fill,minmax(min(420px,100%),1fr));gap:14px}.card{min-width:0}.card ul li{white-space:normal;overflow-wrap:anywhere}.cch{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:6px;margin:4px 0 2px}.cch>div{min-width:0}.cch canvas{max-width:100%}@media(max-width:560px){.cch{grid-template-columns:minmax(0,1fr)}.cch>div{max-width:340px;margin:0 auto;width:100%}}.panel{overflow-x:auto}.mt td,.mt th{white-space:normal}
 .card{background:var(--card);border:1px solid var(--line);border-radius:12px;padding:14px 16px}
 .card .hd{display:flex;justify-content:space-between;align-items:baseline}.card .nm{font-size:16px;font-weight:700}.card .sc{font-size:20px;font-weight:700;color:var(--up)}
 .card .th{color:var(--mute);font-size:12px;margin:2px 0 8px}.core{font-size:13px;line-height:1.65;margin:6px 0}
@@ -116,10 +116,14 @@ function detail(){const r=P.find(x=>x.code===sel);const el=document.getElementBy
  <p class="core">💡 ${r.core}</p>
  <div style="display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:8px"><div><canvas id="c1" height="210"></canvas></div><div><canvas id="c3" height="210"></canvas></div><div><canvas id="c2" height="210"></canvas></div></div>
  <ul>${r.reasons.map(x=>`<li>${x}</li>`).join('')}</ul>${personHTML(r)}${r.note?`<div class="note">⚠ ${r.note}</div>`:''}`;
- ch.forEach(c=>c.destroy());ch=[];
- ch.push(new Chart(document.getElementById('c1'),{type:'line',data:{labels:wkL,datasets:[{data:r.wk,borderColor:'#188038',backgroundColor:'rgba(24,128,56,.08)',fill:true,tension:.25,pointRadius:2}]},options:{plugins:{legend:{display:false},title:{display:true,text:'週收盤走勢'}},scales:{x:{ticks:{font:{size:9}}}}}}));
- const base=Math.min(...r.h);ch.push(new Chart(document.getElementById('c3'),{data:{labels:ML,datasets:[{type:'bar',label:'內部人持股(張)',data:r.h,backgroundColor:['#f3b3ad','#e8776c','#d93025'],yAxisID:'y'},{type:'line',label:'設質比例%',data:r.plr,borderColor:'#b26a00',backgroundColor:'#b26a00',yAxisID:'y1',pointRadius:4}]},options:{plugins:{title:{display:true,text:'內部人持股與設質'},legend:{labels:{font:{size:10},boxWidth:10}}},scales:{y:{min:Math.floor(base*0.98),ticks:{font:{size:9}}},y1:{position:'right',min:0,max:Math.max(40,Math.ceil(Math.max(...r.plr)/10)*10+10),grid:{display:false},ticks:{font:{size:9}}}}}}));
- ch.push(new Chart(document.getElementById('c2'),{type:'radar',data:{labels:['內部人','跌深','基本面','估值','法人'],datasets:[{data:[s.ins/30*100,s.dd/15*100,s.fund/25*100,s.val/15*100,s.inst/15*100],borderColor:'#d93025',backgroundColor:'rgba(217,48,37,.15)',pointRadius:2}]},options:{plugins:{legend:{display:false},title:{display:true,text:'五面向得分率%'}},scales:{r:{min:0,max:100,ticks:{display:false}}}}}));}
+ ch.forEach(c=>c.destroy());ch=drawCharts(r,document.getElementById('c1'),document.getElementById('c3'),document.getElementById('c2'));}
+// 個股三圖（排行總表明細與買入理由卡片共用）
+function drawCharts(r,c1,c3,c2,small){const s=r.s,out=[];
+ out.push(new Chart(c1,{type:'line',data:{labels:wkL,datasets:[{data:r.wk,borderColor:'#188038',backgroundColor:'rgba(24,128,56,.08)',fill:true,tension:.25,pointRadius:2}]},options:{plugins:{legend:{display:false},title:{display:true,text:'週收盤走勢'}},scales:{x:{ticks:{font:{size:9}}}}}}));
+ const base=Math.min(...r.h);out.push(new Chart(c3,{data:{labels:ML,datasets:[{type:'bar',label:'內部人持股(張)',data:r.h,backgroundColor:['#f3b3ad','#e8776c','#d93025'],yAxisID:'y'},{type:'line',label:'設質比例%',data:r.plr,borderColor:'#b26a00',backgroundColor:'#b26a00',yAxisID:'y1',pointRadius:4}]},options:{plugins:{title:{display:true,text:'內部人持股與設質'},legend:{labels:{font:{size:10},boxWidth:10}}},scales:{y:{min:Math.floor(base*0.98),ticks:{font:{size:9}}},y1:{position:'right',min:0,max:Math.max(40,Math.ceil(Math.max(...r.plr)/10)*10+10),grid:{display:false},ticks:{font:{size:9}}}}}}));
+ out.push(new Chart(c2,{type:'radar',data:{labels:['內部人','跌深','基本面','估值','法人'],datasets:[{data:[s.ins/30*100,s.dd/15*100,s.fund/25*100,s.val/15*100,s.inst/15*100],borderColor:'#d93025',backgroundColor:'rgba(217,48,37,.15)',pointRadius:2}]},options:{plugins:{legend:{display:false},title:{display:true,text:'五面向得分率%'}},scales:{r:{min:0,max:100,ticks:{display:false}}}}}));
+ if(small)out.forEach(c=>{c.options.plugins.title.font={size:11};c.options.plugins.legend.labels&&(c.options.plugins.legend.labels.font={size:9});c.update('none')});
+ return out}
 render();detail();
 const pt=r=>({x:r.dd,y:Math.max(r.eq_pct,0.001),r:Math.max(3,(r.score-35)/2.5),n:r.name,c:r.code});
 new Chart(document.getElementById('sc'),{type:'bubble',data:{datasets:[{label:'精選（無風險訊號）',data:P.filter(r=>!risk(r)).map(pt),backgroundColor:'rgba(217,48,37,.45)',borderColor:'#d93025'},{label:'精選（設質上升／市場賣出）',data:P.filter(risk).map(pt),backgroundColor:'rgba(230,140,0,.5)',borderColor:'#b26a00'},{label:'其他候選',data:POOL.filter(r=>!r.picked).map(r=>({...pt(r),r:3})),backgroundColor:'rgba(120,130,150,.3)'}]},
@@ -127,7 +131,14 @@ options:{plugins:{tooltip:{callbacks:{label:c=>`${c.raw.c} ${c.raw.n}｜回落 $
 document.getElementById('diff').innerHTML=`<b class="up">新進 ${D.diff.new.length} 檔</b>：${D.diff.new.join('、')}<br><b class="down">移出 ${D.diff.out.length} 檔</b>：<br>${D.diff.out.join('<br>')}`;
 document.getElementById('cards').innerHTML=P.map(r=>`<div class="card"><div class="hd"><div class="nm">#${r.rank} ${r.code} ${r.name}</div><div class="sc">${r.score}</div></div><div class="th">${r.theme}｜${r.tier}｜董監持股率 ${r.dir_disp}（區間 ${r.rng}）</div>
 <div class="mini"><span>收盤 <b>${r.close}</b></span><span>回落 <b class="down">${f1(r.dd)}%</b></span><span>增持 <b class="up">+${r.d_lots.toLocaleString()}張</b></span><span>${ptag(r.pattern)}</span><span>設質 <b class="${r.plr[2]-r.plr[0]>=5||r.plr[2]>30?'wn':''}">${r.plr[0]}→${r.plr[2]}%</b></span></div>
-<p class="core">💡 ${r.core}</p><ul>${r.reasons.map(x=>`<li>${x}</li>`).join('')}</ul>${personHTML(r)}${r.note?`<div class="note">⚠ ${r.note}</div>`:''}</div>`).join('');
+<p class="core">💡 ${r.core}</p>
+<div class="cch" data-code="${r.code}"><div><canvas height="200"></canvas></div><div><canvas height="200"></canvas></div><div><canvas height="200"></canvas></div></div>
+<ul>${r.reasons.map(x=>`<li>${x}</li>`).join('')}</ul>${personHTML(r)}${r.note?`<div class="note">⚠ ${r.note}</div>`:''}</div>`).join('');
+// 卡片圖表：切到「買入理由卡片」且捲到可見時才畫（隱藏分頁的 canvas 沒有尺寸）
+let cardDone=false;function cardCharts(){if(cardDone)return;cardDone=true;
+ const io=new IntersectionObserver(es=>es.forEach(e=>{if(!e.isIntersecting)return;io.unobserve(e.target);const r=P.find(x=>x.code===e.target.dataset.code);const cv=e.target.querySelectorAll('canvas');drawCharts(r,cv[0],cv[1],cv[2],true)}),{rootMargin:'300px'});
+ document.querySelectorAll('.cch').forEach(x=>io.observe(x))}
+document.querySelector('.tabs button[data-t="t2"]').addEventListener('click',()=>setTimeout(cardCharts,0));
 // holdings tab
 const hc=[['code','代號','l'],['name','名稱','l'],['tier','級距','l'],['pattern','型態','l'],['h0',ML[0]+'(張)'],['h1',ML[1]+'(張)'],['h2',ML[2]+'(張)'],['a',ML[0]+'→'+ML[1]],['b',ML[1]+'→'+ML[2]],['pl','設質% '+ML.join('/')],['tr_m','市場賣出申報'],['tr_nm','非市場移轉'],['score','評分']];
 function rh(){const fp=document.getElementById('fp2').value,rk=document.getElementById('rk').checked;const a=POOL.filter(r=>(!fp||r.pattern===fp)&&(!rk||risk(r))).sort((x,y)=>y.score-x.score);const t=document.getElementById('th');

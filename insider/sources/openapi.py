@@ -14,9 +14,14 @@ def fetch(c: Client, name: str, tag: str = "latest") -> list[dict]:
 
 
 def _g(r: dict, *keys):
+    """依欄名取值；實測欄名可能帶尾端空白（例：t187ap11_L 的「選任時持股 」），比對前先去空白。"""
     for k in keys:
         if k in r:
             return r[k]
+    norm = {str(kk).strip(): v for kk, v in r.items()}
+    for k in keys:
+        if k in norm:
+            return norm[k]
     return None
 
 
@@ -32,7 +37,8 @@ def parse_t187ap11(rows: list[dict]) -> dict[str, dict]:
             "title": str(_g(r, "職稱") or "").strip(), "name": str(_g(r, "姓名") or "").strip(),
             "elected": to_int(_g(r, "選任時持股")), "held": to_int(_g(r, "目前持股")),
             "pledged": to_int(_g(r, "設質股數")), "pledge_pct": num(_g(r, "設質股數佔持股比例")),
-            "related_total": to_int(_g(r, "內部人關係人目前持股合計")),
+            "family": to_int(_g(r, "內部人關係人目前持股合計")),
+            "family_pledged": to_int(_g(r, "內部人關係人設質股數")),
         })
     return out
 

@@ -39,7 +39,7 @@ def num(s) -> float | None:
         return None
     if isinstance(s, (int, float)):
         return float(s)
-    t = str(s).replace(",", "").strip()
+    t = str(s).replace(",", "").replace("%", "").strip()
     if t in ("", "--", "---", "-", "X", "N/A"):
         return None
     try:

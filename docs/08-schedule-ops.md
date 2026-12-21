@@ -36,7 +36,7 @@ GitHub-hosted runner 在美國。證交所／觀測站是否擋境外 IP 未知�
 ### 實測紀錄
 | 日期 | runner | 結果 |
 |---|---|---|
-| 2026-12-21 | （尚未執行） | `probe.yml` 已加入，待 MY 合併後以 workflow_dispatch 執行，結果補在這裡 |
+| 2026-12-21 | GitHub-hosted（ubuntu-latest，美國） | ✅ **13 個端點全部可用、未遇 WAF**：MI_INDEX 1,095 檔、T86 1,355、BWIBBU_d 1,091、TWT49U 81、t187ap11_L 27,518 列（資料年月 11511）、t187ap05_L 1,090、t187ap14_L 1,092、t187ap03_L 1,102、t187ap12_L 17、stapap1（2330）42 列、t56sb12 17 筆（測試日 2026-12-18，run 50731112862）。**結論：不需要 self-hosted runner 或方案 B。** |
 
 備註：Claude 的雲端工作區連不到證交所／觀測站（網路白名單），2026-12-18 的回補是用 MY 的 Chrome 擷取原始回應，再以 `python -m insider.daily --raw-dir tests/fixtures --offline` 計算；方案 B 可沿用同一條路（原始回應放 `--raw-dir`）。
 

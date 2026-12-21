@@ -128,3 +128,19 @@ def test_stapap1_real_fixture_and_aggregate():
     assert roles["董事之法人代表人"] == "rep" and roles["獨立董事本人"] == "indep" and roles["大股東本人"] == "major"
     assert roles["總經理本人"] == "ceo" and roles["副總經理本人"] == "exec" and roles["財務部門主管本人"] == "cfo"
     assert roles["董事長本人"] == "chair" and roles["董事本人"] == "director"
+
+
+def test_openapi_real_fixtures():
+    """2026-12-21 GitHub Actions 探測取得的真實樣本（各端點第一筆）。"""
+    j = lambda n: json.loads((FX / f"openapi/{n}.json").read_text(encoding="utf-8"))
+    a11 = openapi.parse_t187ap11(j("t187ap11_L"))["1101"]
+    r = a11["rows"][0]
+    assert a11["ym"] == "11511" and r["title"] == "董事長本人"
+    assert r["elected"] == 3335997 and r["held"] == 3835997 and r["pledge_pct"] == 0.0 and r["family"] == 0
+    a05 = openapi.parse_t187ap05(j("t187ap05_L"))["1101"]
+    assert a05["ym"] == "11511" and round(a05["yoy"], 1) == 6.4 and round(a05["cum_yoy"], 1) == 5.1  # 與原型 fund.txt 一致
+    a14 = openapi.parse_t187ap14(j("t187ap14_L"))["1101"]
+    assert a14["eps"] == 0.63 and round(a14["op"] / a14["rev"] * 100, 1) == 8.5  # 原型營益率 8.5%
+    a03 = openapi.parse_t187ap03(j("t187ap03_L"))["1101"]
+    assert round(a03["shares"] / 1000) == 7523182  # 與原型股數（張）一致
+    assert a03["capital"] == 77231817420  # 含特別股；級距用實收資本額（docs/02 D5）

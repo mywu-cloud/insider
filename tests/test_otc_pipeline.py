@@ -77,7 +77,7 @@ def test_otc_end_to_end(tmp_path):
     assert "__" not in h.replace("__proto__", "")
     assert 'href="otc/"' in (tmp_path / "site/index.html").read_text(encoding="utf-8")
     assert (tmp_path / "site/otc/downloads/picks_2026-12-otc.csv").exists()
-    assert (tmp_path / "reports/台股跌深內部人加碼_上櫃精選10檔_2026-12-otc.xlsx").exists()
+    assert (tmp_path / "reports/台股董監事等內部人加碼_上櫃精選10檔_2026-12-otc.xlsx").exists()
 
 
 def test_trading_days_retries_failed_day_and_never_treats_it_as_holiday(monkeypatch):

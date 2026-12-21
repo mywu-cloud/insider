@@ -1,4 +1,4 @@
-"""python -m insider.build → site/index.html 與 reports/台股跌深內部人加碼精選20檔_YYYY-MM.xlsx"""
+"""python -m insider.build → site/index.html 與 reports/台股董監事等內部人加碼_上市精選20檔_YYYY-MM.xlsx"""
 from __future__ import annotations
 
 import argparse
@@ -16,7 +16,7 @@ from .xlsx import build_workbook
 
 # Cloudflare Pages 以 repo 根目錄為輸出：首頁導向儀表板
 ROOT_INDEX = """<!DOCTYPE html><html lang="zh-Hant"><head><meta charset="utf-8">
-<meta http-equiv="refresh" content="0; url=site/"><title>台股跌深＋內部人加碼</title>
+<meta http-equiv="refresh" content="0; url=site/"><title>台股董監事等內部人加碼</title>
 <script>location.replace('site/'+location.search+location.hash)</script></head>
 <body style="font-family:sans-serif;background:#f6f7fb"><p>前往 <a href="site/">儀表板</a>…</p></body></html>
 """
@@ -47,8 +47,7 @@ def build_market(data: Path, out: Path, market: str, available: list[str]) -> tu
          "n": len(picks), "liq": html_mod.liq_text(cur.get("screen") or screen(market)),
          "wk_labels": (ctx.get("wk_labels") or [""] * 10 + [""] * 10)[:10], "method": method_lines(cur, full, market)}
     wb = build_workbook(picks, pool, X, latest_track_rows(data, cur["cohort"]))
-    name = (f"台股跌深內部人加碼精選{len(picks)}檔_{cur['cohort']}.xlsx" if market == "L"
-            else f"台股跌深內部人加碼_上櫃精選{len(picks)}檔_{cur['cohort']}.xlsx")
+    name = f"台股董監事等內部人加碼_{MARKETS[market]['name']}精選{len(picks)}檔_{cur['cohort']}.xlsx"
     xp = out / "reports" / name
     xp.parent.mkdir(parents=True, exist_ok=True)
     wb.save(xp)

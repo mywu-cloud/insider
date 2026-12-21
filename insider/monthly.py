@@ -514,6 +514,9 @@ def main(argv=None) -> int:
     rc = 0
     for m in (["L", "O"] if a.market == "all" else [a.market]):
         # 兩個市場各自執行；一邊失敗不影響另一邊
+        if (paths_data / "picks" / f"{cohort_id(cohort, m)}.json").exists() and not (a.force or a.dry_run):
+            print(f"== {MARKETS[m]['name']} {cohort_id(cohort, m)} 已發布，略過")
+            continue
         try:
             c = Client(raw_dir=Path(a.raw_dir) if a.raw_dir else None, offline=a.offline,
                        save_dir=paths_data / "raw" / "monthly" / cohort_id(cohort, m))

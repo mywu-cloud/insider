@@ -1,0 +1,30 @@
+[
+ {
+  "date": "2026-12-18",
+  "job": "daily",
+  "started_at": "2026-12-21T12:26:35+08:00",
+  "mi_rows": 22,
+  "transfers": 17,
+  "result": "ok",
+  "tracked": 20,
+  "trades_open": 20,
+  "sec": 0.0,
+  "requests": [
+   {
+    "key": "2026-12-18/MI_INDEX.json",
+    "source": "raw",
+    "ok": true
+   },
+   {
+    "key": "2026-12-18/T86.json",
+    "source": "raw",
+    "ok": true
+   },
+   {
+    "key": "2026-12-18/t56sb12_SY.html",
+    "source": "raw",
+    "ok": true
+   }
+  ]
+ }
+]

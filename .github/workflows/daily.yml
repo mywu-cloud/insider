@@ -1,0 +1,58 @@
+name: 每日追蹤
+
+on:
+  schedule:
+    - cron: "40 8 * * 1-5"   # 台灣時間 16:40
+  workflow_dispatch:
+    inputs:
+      date:
+        description: 日期 YYYY-MM-DD（留空＝今天，台灣時間）
+        required: false
+      backfill:
+        description: 回補起日 YYYY-MM-DD（從此日回補到 date）
+        required: false
+      force:
+        description: 當日檔已存在仍重算
+        type: boolean
+        default: false
+
+permissions:
+  contents: write
+
+concurrency:
+  group: insider-daily
+  cancel-in-progress: false
+
+jobs:
+  daily:
+    runs-on: ubuntu-latest
+    timeout-minutes: 30
+    env:
+      TZ: Asia/Taipei
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-python@v5
+        with:
+          python-version: "3.11"
+          cache: pip
+      - run: pip install -r requirements.txt
+      - name: 執行每日追蹤
+        id: run
+        run: |
+          args=""
+          [ -n "${{ inputs.date }}" ] && args="$args --date ${{ inputs.date }}"
+          [ -n "${{ inputs.backfill }}" ] && args="$args --backfill ${{ inputs.backfill }}"
+          [ "${{ inputs.force }}" = "true" ] && args="$args --force"
+          python -m insider.daily $args | tee run.jsonl
+      - name: 提交資料
+        run: |
+          git config user.name "insider-bot"
+          git config user.email "41898282+github-actions[bot]@users.noreply.github.com"
+          git add data/ logs/
+          if git diff --cached --quiet; then
+            echo "無新資料（非交易日或當日已存在）"; exit 0
+          fi
+          d=$(python -c "import json;rs=[json.loads(l) for l in open('run.jsonl')];ok=[r['date'] for r in rs if r.get('result')=='ok'];print(ok[-1] if ok else rs[-1]['date'])")
+          git commit -m "data: ${d} 每日追蹤更新"
+          git pull --rebase
+          git push

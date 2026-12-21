@@ -194,6 +194,9 @@ def score_v3(inp: dict, pa: dict, cfg: dict | None = None) -> dict:
     if pa["ci_share"] > 0.5:
         pen["現增私募占比>50%"] = pen_cfg["ci_share_over_50"]
     s = r["s"]
+    if cfg["versions"][RULES_V3].get("drawdown_rank") and inp.get("dd_pct") is not None:
+        # 跌深：回落幅度勝過流動性合格股票的百分位 ×15（多頭月放寬門檻時仍有鑑別度）
+        s["dd"] = R1(clip(inp["dd_pct"] / 100 * cfg["common"]["drawdown"]["max"], 0, cfg["common"]["drawdown"]["max"]))
     s.update(int=R1(s_int), con=s_con, who=R1(s_who), rt=R1(s_rt), lvl=s_lvl)
     s.pop("lots", None)
     s["ins"] = R1(s["int"] + s_con + s["who"] + s["rt"] + s_lvl)

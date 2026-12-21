@@ -1,14 +1,16 @@
 # 詳細定義見 docs/03-screening-scoring.md
 # active：選股採用的規則版本。v3 會與 v2 並行計算（報告內可對照），切換只改這一行（由 MY 決定）。
 active: v3-person   # 2026-12-21 MY 決定自 2027-01 起改用 v3；v2 前 20 名另存對照名單一併追蹤
-screen: {drawdown_max: -18, avg_vol_min_lots: 1000, n_picks: 20}          # 上市
+# 回落門檻階梯式放寬（MY 2026-12-22）：先用 −18%；內部人增持候選 < n_picks×min_cand_ratio 時依序放寬到 −12%、−8%（下限）
+screen: {drawdown_max: -18, drawdown_steps: [-18, -12, -8], min_cand_ratio: 1.5, avg_vol_min_lots: 1000, n_picks: 20}          # 上市
 # 上櫃（MY 2026-12-21 決定）：流動性以日均成交金額為主、張數為安全網；與上市分開選股
-screen_otc: {drawdown_max: -18, avg_amt_min_wan: 3000, avg_vol_min_lots: 100, n_picks: 10}
+screen_otc: {drawdown_max: -18, drawdown_steps: [-18, -12, -8], min_cand_ratio: 1.5, avg_amt_min_wan: 3000, avg_vol_min_lots: 100, n_picks: 10}
 versions:
   v2-2026-12-18:   # 第一期使用（迴歸測試基準）
     insider: {intensity: 15, continuity: 5, lots: 5, level: 5}
   v3-person:       # 逐人分析上線後
     insider: {intensity: 12, continuity: 4, who_cluster: 6, routine: 3, level: 5}
+    drawdown_rank: true   # 跌深 15 分改用「回落幅度在流動性合格股票中的百分位」×15（MY 2026-12-22）
 common:
   drawdown: {start: 18, span: 30, max: 15}
   fundamental: {cum: 10, yoy: 5, eps_pos: 5, opm: 5, fin_no_opm: 3}

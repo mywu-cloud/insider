@@ -14,6 +14,7 @@ import argparse
 import csv
 import datetime as dt
 import json
+import math
 import logging
 import sys
 from collections import Counter
@@ -170,6 +171,13 @@ def trading_days(c: Client, start: dt.date, end: dt.date, market: str = "L") -> 
             if mi:
                 out[d] = mi
     return sorted(out.items())
+
+
+def add_dd_pct(liquid: dict[str, dict]) -> None:
+    """dd_pct：回落幅度勝過多少百分比的流動性合格股票（0～100，跌最深＝100）。v3 跌深計分用。"""
+    n = len(liquid)
+    for v in liquid.values():
+        v["dd_pct"] = round(sum(1 for w in liquid.values() if w["dd"] > v["dd"]) / n * 100, 1) if n > 1 else 0.0
 
 
 def price_features(days: list[tuple[dt.date, dict]], t86s: dict[dt.date, dict]) -> dict[str, dict]:
@@ -331,9 +339,9 @@ def gather(run: dt.date, c: Client, paths_data: Path, market: str = "L") -> dict
             log.warning("%s T86 失敗：%s", d, e)
     feats = price_features(days, t86s)
     scr = screen(market)
-    deep = {k: v for k, v in feats.items() if v["dd"] <= scr["drawdown_max"] and v["vol"] >= scr["avg_vol_min_lots"]
-            and (not scr.get("avg_amt_min_wan") or (v.get("amt") or 0) >= scr["avg_amt_min_wan"])}
-    log.info("全部 %d → 跌深 %d", len(feats), len(deep))
+    liquid = {k: v for k, v in feats.items() if v["vol"] >= scr["avg_vol_min_lots"]
+              and (not scr.get("avg_amt_min_wan") or (v.get("amt") or 0) >= scr["avg_amt_min_wan"])}
+    add_dd_pct(liquid)
 
     oa = (lambda n: tpex.fetch_openapi(c, n, run.isoformat())) if market == "O" else \
          (lambda n: openapi.fetch(c, f"{n}_L", run.isoformat()))
@@ -342,13 +350,24 @@ def gather(run: dt.date, c: Client, paths_data: Path, market: str = "L") -> dict
     except FetchError as e:
         log.warning("董監持股 OpenAPI 失敗，改用觀測站逐家查詢：%s", e)
         latest = None
-    cand, reported = {}, 0
-    for code in sorted(deep):
-        h1 = insider_month(c, code, months[2], latest, paths_data)
-        reported += h1 is not None
-        h0 = insider_month(c, code, months[0], latest, paths_data) if h1 else None
-        if h1 and h0 and h1["self"] > h0["self"]:
-            cand[code] = [h0, None, h1]
+    # 階梯式放寬：先用第一階（−18%），內部人增持候選不足 n_picks×min_cand_ratio 才放寬下一階
+    steps = scr.get("drawdown_steps") or [scr["drawdown_max"]]
+    need = math.ceil(scr["n_picks"] * scr.get("min_cand_ratio", 0))
+    cand, reported, checked, step_log = {}, 0, set(), []
+    for th in steps:
+        deep = {k: v for k, v in liquid.items() if v["dd"] <= th}
+        for code in sorted(set(deep) - checked):
+            checked.add(code)
+            h1 = insider_month(c, code, months[2], latest, paths_data)
+            reported += h1 is not None
+            h0 = insider_month(c, code, months[0], latest, paths_data) if h1 else None
+            if h1 and h0 and h1["self"] > h0["self"]:
+                cand[code] = [h0, None, h1]
+        step_log.append({"drawdown": th, "deep": len(deep), "cand": len(cand)})
+        log.info("全部 %d → 流動性 %d → 回落 ≥%d%% %d → 候選 %d（需 %d）", len(feats), len(liquid), -th, len(deep), len(cand), need)
+        if len(cand) >= need:
+            break
+    dd_used = step_log[-1]["drawdown"]
     for code in sorted(cand):
         cand[code][1] = insider_month(c, code, months[1], latest, paths_data)
     log.info("候選 %d", len(cand))
@@ -392,6 +411,7 @@ def gather(run: dt.date, c: Client, paths_data: Path, market: str = "L") -> dict
            "start": f"{start.month}/{start.day}", "eps_label": f"{q.get('year', '')} 年第 {q.get('q', '')} 季累計" if q else "最新季累計"}
     person_in = {code: person_inputs(paths_data, code, months, run, market) for code in sorted(cand)}
     return {"market": market, "inputs": inputs, "person": person_in, "all_n": len(feats), "deep_n": len(deep), "reported_n": reported,
+            "liquid_n": len(liquid), "dd_used": dd_used, "dd_steps": step_log,
             "missing": missing, "ctx": ctx,
             "months": [roc_ym(m) for m in months], "window": [start.isoformat(), end_day.isoformat()],
             "base_date": end_day.isoformat()}
@@ -437,6 +457,7 @@ def run(g: dict, cohort: str, run_date: dt.date, paths_data: Path, force=False, 
     scored, rules, rinfo = score_all(g, active)
     res = select(scored, n=n_picks)
     funnel = funnel_stats(res, all_n=g["all_n"], deep_n=g["deep_n"])
+    funnel.update({k: g[k2] for k, k2 in (("liquid", "liquid_n"), ("dd_used", "dd_used"), ("dd_steps", "dd_steps")) if k2 in g})
     prev = None
     prevs = sorted(p for p in (paths_data / "picks").glob("????-??*.json")
                    if market_of(p.stem) == market and p.stem < cohort and not p.stem.startswith("current"))

@@ -19,4 +19,4 @@ jobs:
           python-version: "3.11"
           cache: pip
       - run: pip install -r requirements.txt
-      - run: python scripts/drawdown_scan.py ${{ matrix.market }}
+      - run: PYTHONPATH=. python scripts/drawdown_scan.py ${{ matrix.market }}

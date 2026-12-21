@@ -127,7 +127,7 @@ options:{plugins:{tooltip:{callbacks:{label:c=>`${c.raw.c} ${c.raw.n}｜回落 $
 document.getElementById('diff').innerHTML=`<b class="up">新進 ${D.diff.new.length} 檔</b>：${D.diff.new.join('、')}<br><b class="down">移出 ${D.diff.out.length} 檔</b>：<br>${D.diff.out.join('<br>')}`;
 document.getElementById('cards').innerHTML=P.map(r=>`<div class="card"><div class="hd"><div class="nm">#${r.rank} ${r.code} ${r.name}</div><div class="sc">${r.score}</div></div><div class="th">${r.theme}｜${r.tier}｜董監持股率 ${r.dir_disp}（區間 ${r.rng}）</div>
 <div class="mini"><span>收盤 <b>${r.close}</b></span><span>回落 <b class="down">${f1(r.dd)}%</b></span><span>增持 <b class="up">+${r.d_lots.toLocaleString()}張</b></span><span>${ptag(r.pattern)}</span><span>設質 <b class="${r.plr[2]-r.plr[0]>=5||r.plr[2]>30?'wn':''}">${r.plr[0]}→${r.plr[2]}%</b></span></div>
-<p class="core">💡 ${r.core}</p><ul>${r.reasons.map(x=>`<li>${x}</li>`).join('')}</ul>${r.note?`<div class="note">⚠ ${r.note}</div>`:''}</div>`).join('');
+<p class="core">💡 ${r.core}</p><ul>${r.reasons.map(x=>`<li>${x}</li>`).join('')}</ul>${personHTML(r)}${r.note?`<div class="note">⚠ ${r.note}</div>`:''}</div>`).join('');
 // holdings tab
 const hc=[['code','代號','l'],['name','名稱','l'],['tier','級距','l'],['pattern','型態','l'],['h0',ML[0]+'(張)'],['h1',ML[1]+'(張)'],['h2',ML[2]+'(張)'],['a',ML[0]+'→'+ML[1]],['b',ML[1]+'→'+ML[2]],['pl','設質% '+ML.join('/')],['tr_m','市場賣出申報'],['tr_nm','非市場移轉'],['score','評分']];
 function rh(){const fp=document.getElementById('fp2').value,rk=document.getElementById('rk').checked;const a=POOL.filter(r=>(!fp||r.pattern===fp)&&(!rk||risk(r))).sort((x,y)=>y.score-x.score);const t=document.getElementById('th');

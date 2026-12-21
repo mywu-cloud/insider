@@ -1,0 +1,46 @@
+name: 董監逐人持股回補
+
+on:
+  push:
+    branches: ["backfill/**"]
+    paths: ["backfill.txt"]
+  workflow_dispatch:
+    inputs:
+      args:
+        description: insider.backfill 參數，例：--cohort 2026-12 --months 12
+        required: true
+
+permissions:
+  contents: write
+
+concurrency:
+  group: insider-backfill
+  cancel-in-progress: false
+
+jobs:
+  backfill:
+    runs-on: ubuntu-latest
+    timeout-minutes: 180
+    env:
+      TZ: Asia/Taipei
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-python@v5
+        with:
+          python-version: "3.11"
+          cache: pip
+      - run: pip install -r requirements.txt
+      - name: 回補
+        run: |
+          if [ -n "${{ inputs.args }}" ]; then args="${{ inputs.args }}"; else args="$(cat backfill.txt)"; fi
+          echo "參數：$args"
+          python -m insider.backfill $args
+      - name: 提交資料
+        run: |
+          git config user.name "insider-bot"
+          git config user.email "41898282+github-actions[bot]@users.noreply.github.com"
+          git add data/insider data/events
+          if git diff --cached --quiet; then echo "無新資料"; exit 0; fi
+          git commit -m "data: 董監逐人持股回補（$(date +%F)）"
+          git pull --rebase
+          git push

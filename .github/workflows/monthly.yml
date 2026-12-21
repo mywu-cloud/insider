@@ -1,0 +1,53 @@
+name: 月報選股
+
+on:
+  schedule:
+    - cron: "25 8 16 * *"   # 每月 16 日 16:25（台灣時間）
+  workflow_dispatch:
+    inputs:
+      date:
+        description: 執行日 YYYY-MM-DD（留空＝今天）
+        required: false
+      force:
+        description: 已發布期仍覆寫（慎用）
+        type: boolean
+        default: false
+
+permissions:
+  contents: write
+
+concurrency:
+  group: insider-monthly
+  cancel-in-progress: false
+
+jobs:
+  monthly:
+    runs-on: ubuntu-latest
+    timeout-minutes: 120      # 觀測站須單執行緒慢速查詢（約 600 次 × 1.3 秒）
+    env:
+      TZ: Asia/Taipei
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-python@v5
+        with:
+          python-version: "3.11"
+          cache: pip
+      - run: pip install -r requirements.txt
+      - name: 執行月報選股
+        run: |
+          args=""
+          [ -n "${{ inputs.date }}" ] && args="$args --date ${{ inputs.date }}"
+          [ "${{ inputs.force }}" = "true" ] && args="$args --force"
+          python -m insider.monthly $args | tee run.txt
+      - name: 產生儀表板與 Excel
+        run: python -m insider.build
+      - name: 提交資料
+        run: |
+          git config user.name "insider-bot"
+          git config user.email "41898282+github-actions[bot]@users.noreply.github.com"
+          git add data/picks data/monthly data/insider data/transfers logs reports site || true
+          if git diff --cached --quiet; then echo "無變更"; exit 0; fi
+          cohort=$(python -c "import json;print(json.load(open('data/picks/current.json'))['cohort'])")
+          git commit -m "data: ${cohort} 月報選股"
+          git pull --rebase
+          git push

@@ -1,0 +1,29 @@
+name: 端點探測（境外 IP 驗證）
+
+on:
+  workflow_dispatch:
+    inputs:
+      date:
+        description: 測試用交易日 YYYY-MM-DD（留空＝上一個平日）
+        required: false
+
+permissions:
+  contents: read
+
+jobs:
+  probe:
+    runs-on: ubuntu-latest
+    timeout-minutes: 15
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-python@v5
+        with:
+          python-version: "3.11"
+          cache: pip
+      - run: pip install -r requirements.txt
+      - name: 探測各端點
+        run: python -m insider.probe ${{ inputs.date && format('--date {0}', inputs.date) || '' }}
+      - uses: actions/upload-artifact@v4
+        with:
+          name: probe-log
+          path: logs/probe-*.json

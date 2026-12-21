@@ -33,6 +33,13 @@ GitHub-hosted runner 在美國。證交所／觀測站是否擋境外 IP 未知�
    - 方案 A：self-hosted runner 裝在 MY 的 Mac（需 MY 同意與設定）。
    - 方案 B：維持 Claude 排程＋MY 的 Chrome 抓資料，把抓到的原始資料 commit 進本 repo，Actions 只負責計算與產出。
 
+### 實測紀錄
+| 日期 | runner | 結果 |
+|---|---|---|
+| 2026-12-21 | （尚未執行） | `probe.yml` 已加入，待 MY 合併後以 workflow_dispatch 執行，結果補在這裡 |
+
+備註：Claude 的雲端工作區連不到證交所／觀測站（網路白名單），2026-12-18 的回補是用 MY 的 Chrome 擷取原始回應，再以 `python -m insider.daily --raw-dir tests/fixtures --offline` 計算；方案 B 可沿用同一條路（原始回應放 `--raw-dir`）。
+
 ## 失敗處理
 - 任一端點失敗：重試 3 次（指數退避）；仍失敗則該欄標「資料暫缺」，workflow 不中斷，摘要註明。
 - 觀測站 WAF：見 `docs/02`。

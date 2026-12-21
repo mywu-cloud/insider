@@ -326,7 +326,11 @@ def gather(run: dt.date, c: Client, paths_data: Path, market: str = "L") -> dict
 
     oa = (lambda n: tpex.fetch_openapi(c, n, run.isoformat())) if market == "O" else \
          (lambda n: openapi.fetch(c, f"{n}_L", run.isoformat()))
-    latest = openapi.parse_t187ap11(oa("t187ap11"))
+    try:  # 最新期董監持股只是加速用；抓不到就全部改查觀測站 stapap1
+        latest = openapi.parse_t187ap11(oa("t187ap11"))
+    except FetchError as e:
+        log.warning("董監持股 OpenAPI 失敗，改用觀測站逐家查詢：%s", e)
+        latest = None
     cand, reported = {}, 0
     for code in sorted(deep):
         h1 = insider_month(c, code, months[2], latest, paths_data)

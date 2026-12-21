@@ -86,13 +86,31 @@ def main() -> int:
         closes = [num(r[2]) for r in ser]
         highs = [num(r[5]) or num(r[2]) for r in ser]
         vols = [(num(r[7]) or 0) / 1000 for r in ser]
-        feats.append({"code": code, "dd": (closes[-1] / max(highs) - 1) * 100, "vol": sum(vols) / len(vols),
-                      "cap_shares": num(ser[-1][14])})
+        amts = [(num(r[8]) or 0) / 1e4 for r in ser]   # 萬元
+        feats.append({"code": code, "name": ser[-1][1].strip(), "dd": (closes[-1] / max(highs) - 1) * 100, "vol": sum(vols) / len(vols),
+                      "amt": sum(amts) / len(amts), "close": closes[-1]})
     out = {"name": "otc funnel", "days": len(days), "common": len(feats)}
     for v in (300, 500, 800, 1000):
         for dd in (-18, -20, -25):
             out[f"vol>={v}&dd<={dd}"] = sum(1 for f in feats if f["vol"] >= v and f["dd"] <= dd)
         out[f"vol>={v}"] = sum(1 for f in feats if f["vol"] >= v)
+    deep = [f for f in feats if f["dd"] <= -18]
+    a500 = {f["code"] for f in deep if f["vol"] >= 500}
+    for m in (2000, 3000, 5000):
+        dset = {f["code"] for f in deep if f["amt"] >= m}
+        out[f"amt>={m}萬&dd<=-18"] = len(dset)
+        out[f"amt{m}_and_vol500"] = len(dset & a500)
+        out[f"amt{m}_only"] = len(dset - a500)
+        out[f"vol500_only_vs_amt{m}"] = len(a500 - dset)
+        by = {f["code"]: f for f in deep}
+        if m == 3000:
+            out["vol500_only_ex"] = sorted([(by[c]["name"], round(by[c]["close"], 1), round(by[c]["vol"]), round(by[c]["amt"])) for c in a500 - dset], key=lambda x: x[3])[:8]
+            out["amt3000_only_ex"] = sorted([(by[c]["name"], round(by[c]["close"], 1), round(by[c]["vol"]), round(by[c]["amt"])) for c in dset - a500], key=lambda x: x[2])[:8]
+    amts = sorted(f["amt"] for f in feats)
+    out["amt_median_萬"] = round(statistics.median(amts))
+    out["amt_p75_萬"] = round(amts[int(len(amts) * .75)])
+    lowpx = [f for f in deep if f["vol"] >= 500 and f["close"] < 20]
+    out["vol500_close<20"] = len(lowpx)
     vols = sorted(f["vol"] for f in feats)
     out["vol_median"] = round(statistics.median(vols))
     out["vol_p75"] = round(vols[int(len(vols) * .75)])

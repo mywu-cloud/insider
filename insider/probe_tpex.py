@@ -62,32 +62,18 @@ def main() -> int:
             print(json.dumps({"name": name, "url": url, "ok": True, **summarize(t)}, ensure_ascii=False)[:4000])
         except FetchError as e:
             print(json.dumps({"name": name, "url": url, "ok": False, "error": str(e)[:300]}, ensure_ascii=False))
-    for name, urls in {k: v for k, v in CANDIDATES.items() if k in ("收盤行情", "指數")}.items():
-        for u in urls:
-            hit(name, u)
-    for n in ("tpex_mainboard_quotes", "tpex_index"):
-        hit("openapi " + n, f"{B}/openapi/v1/{n}")
-    if False:
-        sw = json.loads(c.text("GET", f"{B}/openapi/swagger.json", key=""))
-        paths = [(p, (v.get("get") or {}).get("summary", "")) for p, v in sw.get("paths", {}).items()]
-        keep = [p for p in paths if any(k in (p[0] + p[1]) for k in ("t187ap", "收盤", "法人", "本益比", "除權", "董監", "營收", "盈餘", "基本資料", "轉讓"))]
-        print(json.dumps({"name": "swagger", "n_paths": len(paths), "matched": keep}, ensure_ascii=False)[:6000])
-
     from .sources import mops
-    import datetime as dt
-
-    for day in (dt.date(2026, 12, 16), dt.date(2026, 12, 17), dt.date(2026, 12, 18)):
-        for rep in ("OY", "OT", "OTC", "OR"):
-            try:
-                html = mops.fetch_t56sb12(c, day, report=rep)
-                rows = mops.parse_t56sb12(html)
-                import re
-                txt = re.sub(r"<[^>]+>", " ", html)
-                txt = re.sub(r"\s+", " ", txt)[:160]
-                print(json.dumps({"name": f"t56sb12 {rep} {day}", "ok": True, "rows": len(rows),
-                                  "codes": sorted({r["code"] for r in rows})[:8], "text": txt}, ensure_ascii=False))
-            except FetchError as e:
-                print(json.dumps({"name": f"t56sb12 {rep} {day}", "ok": False, "error": str(e)[:200]}, ensure_ascii=False))
+    import datetime as dt, re, collections
+    from bs4 import BeautifulSoup
+    for day in (dt.date(2026, 12, 15), dt.date(2026, 12, 18)):
+        html = mops.fetch_t56sb12(c, day, report="OY")
+        soup = BeautifulSoup(html, "lxml")
+        trs = soup.find_all("tr")
+        cnt = collections.Counter(len(tr.find_all(["td", "th"], recursive=False)) for tr in trs)
+        rows = [[" ".join(td.get_text(" ", strip=True).split()) for td in tr.find_all(["td", "th"], recursive=False)] for tr in trs]
+        data = [r for r in rows if any(re.fullmatch(r"\d{3}/\d{2}/\d{2}", x) for x in r)]
+        print(json.dumps({"name": f"t56sb12 OY {day}", "len": len(html), "tr": len(trs), "cells": dict(cnt),
+                          "data_rows": len(data), "samples": data[:3]}, ensure_ascii=False)[:3000])
     return 0
 
 

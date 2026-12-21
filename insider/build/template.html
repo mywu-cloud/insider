@@ -8,8 +8,8 @@
 header{padding:26px 32px 18px;background:linear-gradient(120deg,#fff,#eef2ff);border-bottom:1px solid var(--line)}
 h1{margin:0 0 6px;font-size:24px}.sub{color:var(--mute);font-size:13px;line-height:1.65}
 .wrap{max-width:1400px;margin:0 auto;padding:20px 24px 40px}
-.kpis{display:grid;grid-template-columns:repeat(auto-fit,minmax(160px,1fr));gap:12px;margin-bottom:18px}
-.kpi{background:var(--card);border:1px solid var(--line);border-radius:12px;padding:12px 14px}.kpi b{display:block;font-size:21px;margin-top:4px}.kpi>span{color:var(--mute);font-size:12px}
+.kpis{display:grid;grid-template-columns:repeat(auto-fit,minmax(118px,1fr));gap:6px;margin-bottom:12px}
+.kpi{background:var(--card);border:1px solid var(--line);border-radius:8px;padding:5px 9px;line-height:1.25}.kpi b{display:block;font-size:15px;margin-top:1px}.kpi>span{color:var(--mute);font-size:11px;white-space:nowrap;overflow:hidden;text-overflow:ellipsis;display:block}
 .panel{background:var(--card);border:1px solid var(--line);border-radius:12px;padding:16px;margin-bottom:18px}.panel h2{font-size:16px;margin:0 0 12px}
 .toolbar{display:flex;flex-wrap:wrap;gap:8px;align-items:center;margin-bottom:10px}
 input,select{padding:7px 10px;border:1px solid var(--line);border-radius:8px;font-size:13px;background:#fff}
@@ -115,7 +115,7 @@ function detail(){const r=P.find(x=>x.code===sel);const el=document.getElementBy
  <div class="mini"><span>收盤 <b>${r.close}</b></span><span>回落 <b class="down">${f1(r.dd)}%</b></span><span>增持 <b class="up">+${r.d_lots.toLocaleString()} 張</b></span><span>型態 ${ptag(r.pattern)}</span><span>綜合分 <b class="up">${r.score}</b>${r.pen_total?` <span class="wn">（扣 ${r.pen_total}）</span>`:''}</span></div>
  <p class="core">💡 ${r.core}</p>
  <div style="display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:8px"><div><canvas id="c1" height="210"></canvas></div><div><canvas id="c3" height="210"></canvas></div><div><canvas id="c2" height="210"></canvas></div></div>
- <ul>${r.reasons.map(x=>`<li>${x}</li>`).join('')}</ul>${r.note?`<div class="note">⚠ ${r.note}</div>`:''}`;
+ <ul>${r.reasons.map(x=>`<li>${x}</li>`).join('')}</ul>${personHTML(r)}${r.note?`<div class="note">⚠ ${r.note}</div>`:''}`;
  ch.forEach(c=>c.destroy());ch=[];
  ch.push(new Chart(document.getElementById('c1'),{type:'line',data:{labels:wkL,datasets:[{data:r.wk,borderColor:'#188038',backgroundColor:'rgba(24,128,56,.08)',fill:true,tension:.25,pointRadius:2}]},options:{plugins:{legend:{display:false},title:{display:true,text:'週收盤走勢'}},scales:{x:{ticks:{font:{size:9}}}}}}));
  const base=Math.min(...r.h);ch.push(new Chart(document.getElementById('c3'),{data:{labels:ML,datasets:[{type:'bar',label:'內部人持股(張)',data:r.h,backgroundColor:['#f3b3ad','#e8776c','#d93025'],yAxisID:'y'},{type:'line',label:'設質比例%',data:r.plr,borderColor:'#b26a00',backgroundColor:'#b26a00',yAxisID:'y1',pointRadius:4}]},options:{plugins:{title:{display:true,text:'內部人持股與設質'},legend:{labels:{font:{size:10},boxWidth:10}}},scales:{y:{min:Math.floor(base*0.98),ticks:{font:{size:9}}},y1:{position:'right',min:0,max:Math.max(40,Math.ceil(Math.max(...r.plr)/10)*10+10),grid:{display:false},ticks:{font:{size:9}}}}}}));
@@ -176,4 +176,13 @@ if(!T||!T.rows.length){document.getElementById('t6').innerHTML='<div class="pane
 // ---- 下載 ----
 (function(){const L=D.downloads||[];const el=document.getElementById('dl');if(!L.length){el.style.display='none';return}
  el.innerHTML='<b style="font-size:13px;margin-right:8px">⬇ 下載</b>'+L.map(x=>`<a class="dlb" href="${x.href}" download="${x.name}"><em class="${x.fmt==='Excel'?'x':''}">${x.fmt}</em>${x.label}</a>`).join('')+'<span style="font-size:11.5px;color:var(--mute);margin-left:6px">CSV 為 UTF-8（含 BOM），Excel 可直接開啟</span>'})();
+
+function personHTML(r){const a=r.person;if(!a)return '';const s=a.sources||{};const RT={routine:'例行',opportunistic:'機會性',unknown:'未知'};
+ const alt=r.alt?`<span style="color:var(--mute)">（${r.alt.rules}：${r.alt.score} 分、${r.alt.pattern}）</span>`:'';
+ const src=[['BUY','市場買進'],['CI','現增／私募'],['XR','配股'],['ESO','員工認股'],['SELL','減持']].map(([k,n])=>`<span>${n} <b class="${k==='SELL'?'down':(k==='BUY'?'up':'')}">${nf(s[k]||0)}</b></span>`).join('');
+ const by=(a.buyers||[]).slice(0,8).map(b=>`<tr><td class="l">${b.role_zh}</td><td class="l">${b.name}</td><td class="up">+${b.lots.toLocaleString()}</td><td>${(b.intensity*100).toFixed(1)}%</td><td class="l">${RT[b.routine]||b.routine}</td></tr>`).join('');
+ return `<div class="panel" style="margin:10px 0 0;padding:12px"><h2 style="font-size:14px">逐人分析 ${alt}</h2>
+ <div class="mini">${src}<span>調整後淨增持 <b class="${cls(a.adj_lots)}">${nf(a.adj_lots)} 張</b></span><span>群聚 <b>${a.cluster_n} 人</b></span><span>新任／改派 <b>${(a.names_new||[]).length} 人</b></span></div>
+ ${by?`<table style="margin-top:8px"><tr><th class="l">職稱</th><th class="l">姓名</th><th>買進(張)</th><th>相對本人</th><th class="l">例行性</th></tr>${by}</table>`:'<div class="disc" style="margin-top:8px">兩個月內沒有推定為市場買進的增加。</div>'}
+ ${(a.ci_inferred||[]).some(Boolean)?'<div class="note">同月多人按持股比例同步增加，推定為現增／私募認購（降權 ×0.3）。</div>':''}</div>`}
 </script></body></html>

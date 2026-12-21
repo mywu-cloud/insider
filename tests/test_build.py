@@ -53,7 +53,8 @@ def test_workbook_v3_layout_scores_point_to_score_column():
     d = json.loads(Path("data/monthly/2026-12-otc.json").read_text(encoding="utf-8"))
     P = sorted([r for r in d["pool"] if r.get("picked")], key=lambda r: r["rank"])
     X = {"cohort": "2026-12-otc", "base": "2026-12-17", "rules": "v3-person", "months": ["115/09", "115/10", "115/11"],
-         "rev_month": "11 月", "eps_label": "前三季", "n": 10, "market": "上櫃"}
+         "rev_month": "11 月", "eps_label": "前三季", "n": 10, "market": "上櫃",
+         "wk_labels": [""] * 10, "method": []}
     wb = build_workbook(P, d["pool"], X, [])
     s2 = wb["評分明細"]
     hdr = [c.value for c in s2[2]]

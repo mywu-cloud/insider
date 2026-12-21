@@ -43,7 +43,7 @@ def raw_dir(tmp):
 
 def test_otc_end_to_end(tmp_path):
     data = tmp_path / "data"
-    shutil.copytree(ROOT / "data", data, ignore=shutil.ignore_patterns("raw", "daily", "backtest"))
+    shutil.copytree(ROOT / "data", data, ignore=shutil.ignore_patterns("raw", "daily", "backtest", "*otc*"))
     (data / "daily").mkdir()
     (data / "daily/index.csv").write_text("date,taiex_close,taiex_chg_pct\n2026-12-17,38267.23,3.8\n", encoding="utf-8")
     out = monthly.run(otc_g(), "2026-12", dt.date(2026, 12, 17), data, active="v2-2026-12-18")

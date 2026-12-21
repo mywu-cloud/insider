@@ -45,7 +45,7 @@ jobs:
         run: |
           git config user.name "insider-bot"
           git config user.email "41898282+github-actions[bot]@users.noreply.github.com"
-          git add data/picks data/monthly data/insider data/transfers logs reports site || true
+          git add data/picks data/monthly data/insider data/transfers logs reports site index.html || true
           if git diff --cached --quiet; then echo "無變更"; exit 0; fi
           cohort=$(python -c "import json;print(json.load(open('data/picks/current.json'))['cohort'])")
           git commit -m "data: ${cohort} 月報選股"

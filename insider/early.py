@@ -14,16 +14,17 @@ from pathlib import Path
 from . import DISCLAIMER
 from .analysis import scoring, texts
 from .http import Client
-from .monthly import funnel_stats, gather, select
+from .monthly import funnel_stats, gather, score_all, select
 from .util import DATA, now_tw, parse_date
 
 
 def build_preview(g: dict, cohort: str, run_date: str) -> dict:
-    res = select([scoring.score_v2(x) for x in g["inputs"]], n=20)
+    scored, rules, _ = score_all(g)
+    res = select(scored, n=20)
     f = funnel_stats(res, all_n=g["all_n"], deep_n=g["deep_n"])
     return {
         "cohort": cohort, "run_date": run_date, "status": "預覽（未定案，16 日正式月報為準）",
-        "insider_months": g["months"], "price_window": g["window"], "rules_version": scoring.RULES_VERSION,
+        "insider_months": g["months"], "price_window": g["window"], "rules_version": rules,
         "deep": g["deep_n"], "reported": g.get("reported_n"),
         "reported_ratio": round(g["reported_n"] / g["deep_n"], 3) if g.get("deep_n") else None,
         "funnel": f,

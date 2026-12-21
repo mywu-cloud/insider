@@ -89,10 +89,13 @@ def _f(s) -> float | None:
 
 
 def load_cohorts(paths: Paths) -> list[dict]:
+    """正式名單（data/picks/YYYY-MM.json）＋ v2 對照名單（data/shadow/YYYY-MM_v2.json，期別 YYYY-MM-v2）。"""
     out = []
     for p in sorted(paths.picks.glob("*.json")):
         if re.fullmatch(r"\d{4}-\d{2}\.json", p.name):
             out.append(json.loads(p.read_text(encoding="utf-8")))
+    for p in sorted((paths.data / "shadow").glob("????-??_v2.json")):
+        out.append(json.loads(p.read_text(encoding="utf-8")))
     return out
 
 
@@ -184,7 +187,7 @@ def rebuild_trades(paths: Paths, cohorts: list[dict], index: dict[str, dict]) ->
     hist = load_history(paths, before="9999-99-99")
     out = []
     for c in cohorts:
-        mp = paths.data / "monthly" / f"{c['cohort']}.json"
+        mp = paths.data / "monthly" / f"{c['cohort'].removesuffix('-v2')}.json"
         persons = {}
         if mp.exists():
             persons = {r["code"]: r.get("person") for r in json.loads(mp.read_text(encoding="utf-8"))["pool"] if r.get("person")}

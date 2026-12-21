@@ -62,18 +62,42 @@ def main() -> int:
             print(json.dumps({"name": name, "url": url, "ok": True, **summarize(t)}, ensure_ascii=False)[:4000])
         except FetchError as e:
             print(json.dumps({"name": name, "url": url, "ok": False, "error": str(e)[:300]}, ensure_ascii=False))
-    from .sources import mops
-    import datetime as dt, re, collections
-    from bs4 import BeautifulSoup
-    for day in (dt.date(2026, 12, 15), dt.date(2026, 12, 18)):
-        html = mops.fetch_t56sb12(c, day, report="OY")
-        soup = BeautifulSoup(html, "lxml")
-        trs = soup.find_all("tr")
-        cnt = collections.Counter(len(tr.find_all(["td", "th"], recursive=False)) for tr in trs)
-        rows = [[" ".join(td.get_text(" ", strip=True).split()) for td in tr.find_all(["td", "th"], recursive=False)] for tr in trs]
-        data = [r for r in rows if any(re.fullmatch(r"\d{3}/\d{2}/\d{2}", x) for x in r)]
-        print(json.dumps({"name": f"t56sb12 OY {day}", "len": len(html), "tr": len(trs), "cells": dict(cnt),
-                          "data_rows": len(data), "samples": data[:3]}, ensure_ascii=False)[:3000])
+    import datetime as dt, re, statistics
+    from .util import num
+    d, days = dt.date(2026, 10, 16), []
+    while d <= dt.date(2026, 12, 18):
+        if d.weekday() < 5:
+            try:
+                j = json.loads(c.text("GET", f"{B}/www/zh-tw/afterTrading/otc?date={d:%Y/%m/%d}&type=EW&response=json", key=""))
+                t = (j.get("tables") or [{}])[0]
+                if t.get("data"):
+                    days.append((d, {r[0].strip(): r for r in t["data"]}))
+            except (FetchError, ValueError) as e:
+                print(json.dumps({"name": f"otc {d}", "ok": False, "error": str(e)[:100]}, ensure_ascii=False))
+        d += dt.timedelta(days=1)
+    codes = set().union(*(set(x) for _, x in days))
+    feats = []
+    for code in codes:
+        if not re.fullmatch(r"[1-9]\d{3}", code):
+            continue
+        ser = [(x[code]) for _, x in days if code in x and num(x[code][2]) is not None]
+        if len(ser) < len(days) // 2:
+            continue
+        closes = [num(r[2]) for r in ser]
+        highs = [num(r[5]) or num(r[2]) for r in ser]
+        vols = [(num(r[7]) or 0) / 1000 for r in ser]
+        feats.append({"code": code, "dd": (closes[-1] / max(highs) - 1) * 100, "vol": sum(vols) / len(vols),
+                      "cap_shares": num(ser[-1][14])})
+    out = {"name": "otc funnel", "days": len(days), "common": len(feats)}
+    for v in (300, 500, 800, 1000):
+        for dd in (-18, -20, -25):
+            out[f"vol>={v}&dd<={dd}"] = sum(1 for f in feats if f["vol"] >= v and f["dd"] <= dd)
+        out[f"vol>={v}"] = sum(1 for f in feats if f["vol"] >= v)
+    vols = sorted(f["vol"] for f in feats)
+    out["vol_median"] = round(statistics.median(vols))
+    out["vol_p75"] = round(vols[int(len(vols) * .75)])
+    out["dd_median"] = round(statistics.median(f["dd"] for f in feats), 1)
+    print(json.dumps(out, ensure_ascii=False))
     return 0
 
 

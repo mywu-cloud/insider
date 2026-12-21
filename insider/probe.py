@@ -54,8 +54,11 @@ def main(argv=None) -> int:
         try:
             out = fn()
             n = _count(out)
-            results.append({"endpoint": name, "ok": out is not None and n != 0, "rows": n,
-                            "sec": round(time.monotonic() - t0, 2)})
+            res = {"endpoint": name, "ok": out is not None and n != 0, "rows": n, "sec": round(time.monotonic() - t0, 2)}
+            if name.startswith("B ") and isinstance(out, list) and out:
+                res["keys"] = list(out[0].keys())      # 實測欄位名稱，用來校正 openapi 解析器
+                res["sample"] = out[:2]
+            results.append(res)
         except FetchError as e:
             results.append({"endpoint": name, "ok": False, "error": str(e)[:300], "waf": WAF_MARK in str(e) or "WAF" in str(e),
                             "sec": round(time.monotonic() - t0, 2)})

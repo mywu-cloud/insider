@@ -13,9 +13,9 @@
 | 規則與規格 | ✅ 已完成，見 `docs/` |
 | 原型（手動資料版） | ✅ 2026-12-17 已用 Python 原型跑出第一期 20 檔，程式與輸出在 `reference/` |
 | 第一期名單 | ✅ `data/picks/2026-12.json`、`data/picks/current.json` |
-| 自動化程式（本 repo 主體） | 🟡 骨架、資料抓取模組、每日追蹤已完成（PR `feat/daily-tracking`）；月報、早鳥、回測統計、輸出待做 |
+| 自動化程式（本 repo 主體） | 🟡 骨架、資料抓取、每日追蹤、月報選股（v2 全體合計版，12 月名單逐項重現）已完成；逐人分析、早鳥、回測統計、輸出待做 |
 | 每日追蹤資料 | 🟡 已回補 2026-12-18（用 MY 的 Chrome 抓的真實回應離線計算） |
-| GitHub Actions workflow | 🟡 `daily.yml`、`probe.yml` 已寫好；**境外 IP 尚未實測**（合併後手動跑 probe） |
+| GitHub Actions workflow | 🟡 `daily.yml`、`monthly.yml`、`probe.yml` 已寫好；**境外 IP 尚未實測**（合併後手動跑 probe） |
 | 每月 16 日 Claude 排程（雲端摘要與 Drive 交付） | 🟡 已存在，用 MY 的 Chrome 抓資料；本 repo 上線後改為讀取本 repo 的資料 |
 
 ## 三大功能（MY 2026-12-21 確認三項都要做）

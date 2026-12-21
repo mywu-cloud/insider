@@ -49,7 +49,7 @@
 {"companyId":"2330","dataType":"2","year":"115","month":"11"}
 ```
 - `month` **不補零**；`dataType` 必須是 `"2"`（指定年月），`"1"` 會回 500。
-- 回傳 `result.parentCompany.data`：每列 `[職稱, 姓名, 選任時持股, 目前持股, 設質股數, 設質股數佔持股比例, 配偶未成年子女及利用他人名義持有, 內部人關係人目前持股合計, 設質比例]`；`result.parentCompany.total.allDirectorSupervisor` 等為合計。
+- 回傳 `result.parentCompany.data`：每列 `[職稱, 姓名, 選任時持股, 目前持股, 設質股數, 設質股數佔持股比例(含%), 內部人關係人目前持股合計, 關係人設質股數, 關係人設質比例]`（2026-12-21 依 `titles` 欄校正；後三欄屬「配偶、未成年子女及利用他人名義持有部份」）；`result.parentCompany.total.allDirectorSupervisor` 等為合計。
 - 驗證：2026-12 用 1101 台泥 115/09 回傳本人合計 924,331,361 股，與舊站一致；115/11 與 openapi 一致。
 - **速率**：單執行緒、間隔 ≥1.3 秒。2026-12 一次查 82 檔×3 個月（246 次）無錯誤。
 - 舊站 `mopsov.twse.com.tw/mops/web/ajax_stapap1`（form POST）也可用，但 2026-12-17 三路並行後被 WAF 封鎖約 1 小時，**不要並行**。

@@ -22,17 +22,29 @@ def fetch_stapap1(c: Client, code: str, roc_y: int, month: int) -> dict:
 
 
 def parse_stapap1(j: dict) -> list[dict]:
-    """回傳逐人列：title, name, elected, held, pledged, pledge_pct, family, related_total。"""
+    """回傳逐人列：title, name, elected, held, pledged, pledge_pct, family, family_pledged。
+
+    實測欄位（2026-12-21，titles 欄）：[職稱, 姓名, 選任時持股, 目前持股, 設質股數, 設質股數佔持股比例,
+    內部人關係人目前持股合計, 關係人設質股數, 關係人設質比例]；比例欄含 % 符號。
+    """
     pc = ((j or {}).get("result") or {}).get("parentCompany") or {}
     rows = []
     for r in pc.get("data") or []:
         rows.append({
             "title": (r[0] or "").strip(), "name": (r[1] or "").strip(),
             "elected": to_int(r[2]), "held": to_int(r[3]), "pledged": to_int(r[4]),
-            "pledge_pct": num(r[5]), "family": to_int(r[6]),
-            "related_total": to_int(r[7]) if len(r) > 7 else None,
+            "pledge_pct": num(str(r[5]).replace("%", "")), "family": to_int(r[6]) if len(r) > 6 else None,
+            "family_pledged": to_int(r[7]) if len(r) > 7 else None,
         })
     return rows
+
+
+def parse_stapap1_total(j: dict) -> dict | None:
+    """官方合計（已依法人去重）：allDirectorSupervisor 等 → {key: (持股, 設質, 比例%)}（股）。"""
+    t = (((j or {}).get("result") or {}).get("parentCompany") or {}).get("total")
+    if not t:
+        return None
+    return {k: (to_int(v[0]), to_int(v[1]), num(str(v[2]).replace("%", ""))) for k, v in t.items()}
 
 
 # ---------- C2 t56sb12 上市公司持股轉讓日報表（事前申報） ----------

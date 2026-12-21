@@ -76,7 +76,7 @@ def test_market_sale_classification():
 
 
 def test_stapap1_parse():
-    j = {"result": {"parentCompany": {"data": [["董事長本人", "王某", "1,000", "2,000", "0", "0.00", "0", "2,000", "0.00"]]}}}
+    j = {"result": {"parentCompany": {"data": [["董事長本人", "王某", "1,000", "2,000", "0", "0.00%", "0", "0", "0.00%"]]}}}
     r = mops.parse_stapap1(j)[0]
     assert r["title"] == "董事長本人" and r["held"] == 2000 and r["pledge_pct"] == 0.0
 
@@ -110,3 +110,21 @@ def test_client_waf_pause(monkeypatch):
     with pytest.raises(FetchError):
         c.text("POST", "https://mopsov.twse.com.tw/mops/web/ajax_t56sb12", key="k")
     assert len(calls) == 2 and 90 in slept
+
+
+def test_stapap1_real_fixture_and_aggregate():
+    from insider.analysis import holdings
+    j = json.loads((FX / "stapap1/6191_11511.json").read_text(encoding="utf-8"))
+    rows = mops.parse_stapap1(j)
+    assert len(rows) == 28 and rows[0]["title"] == "董事長本人" and rows[0]["held"] == 6843891
+    assert rows[0]["family"] == 15000 and rows[0]["pledge_pct"] == 0.0
+    agg = holdings.aggregate(rows)
+    # 2026-12 原型口徑（hold.txt：817178 張、dir 611330 張）
+    assert agg["self"] == 817178 and agg["dir_raw"] == 611330 and agg["pledged"] == 0
+    # 去重後與觀測站官方合計一致
+    total = mops.parse_stapap1_total(j)
+    assert agg["dir"] == round(total["allDirectorSupervisor"][0] / 1000) == 208921
+    roles = {r["title"]: holdings.role_of(r["title"]) for r in rows}
+    assert roles["董事之法人代表人"] == "rep" and roles["獨立董事本人"] == "indep" and roles["大股東本人"] == "major"
+    assert roles["總經理本人"] == "ceo" and roles["副總經理本人"] == "exec" and roles["財務部門主管本人"] == "cfo"
+    assert roles["董事長本人"] == "chair" and roles["董事本人"] == "director"

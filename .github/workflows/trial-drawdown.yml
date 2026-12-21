@@ -1,17 +1,13 @@
-name: 研究：回落門檻掃描（不發布）
+name: 研究：回落門檻＋內部人增持掃描（不發布）
 on:
   push:
     branches: [trial/drawdown-scan]
 jobs:
   scan:
     runs-on: ubuntu-latest
-    timeout-minutes: 120
+    timeout-minutes: 340
     env:
       TZ: Asia/Taipei
-    strategy:
-      fail-fast: false
-      matrix:
-        market: [L, O]
     steps:
       - uses: actions/checkout@v4
       - uses: actions/setup-python@v5
@@ -19,4 +15,5 @@ jobs:
           python-version: "3.11"
           cache: pip
       - run: pip install -r requirements.txt
-      - run: PYTHONPATH=. python scripts/drawdown_scan.py ${{ matrix.market }}
+      - name: 上市、上櫃依序（觀測站單執行緒）
+        run: PYTHONPATH=. python scripts/insider_scan.py L O

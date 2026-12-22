@@ -2,7 +2,7 @@ name: 研究：回落門檻＋內部人增持逐檔明細（不發布）
 on:
   push:
     branches: [research/insider-scan-detail]
-    paths: [scripts/insider_scan.py, .github/workflows/research-scan.yml]
+    paths: [scripts/insider_scan_patch.py, .github/workflows/research-scan.yml]
 permissions:
   contents: write
 jobs:
@@ -18,8 +18,8 @@ jobs:
           python-version: "3.11"
           cache: pip
       - run: pip install -r requirements.txt
-      - name: 上市、上櫃依序（觀測站單執行緒）
-        run: PYTHONPATH=. python scripts/insider_scan.py L O
+      - name: 補查抓取失敗的 2 筆
+        run: PYTHONPATH=. python scripts/insider_scan_patch.py O 2026-06 3485 6465
       - name: 提交明細（只提交研究資料夾）
         if: always()
         run: |
@@ -27,7 +27,7 @@ jobs:
           git config user.email "41898282+github-actions[bot]@users.noreply.github.com"
           git add data/research
           git diff --cached --quiet && exit 0
-          git commit -m "data: 研究掃描逐檔明細（過去 12 期，不發布）"
+          git commit -m "data: 研究掃描補查 2026-06 上櫃 2 筆"
           git pull --rebase -q && git push
       - uses: actions/upload-artifact@v4
         if: always()

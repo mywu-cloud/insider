@@ -2,11 +2,11 @@ name: 每日追蹤
 
 on:
   schedule:
-    - cron: "40 8 * * 1-5"   # 台灣時間 16:40
+    - cron: "30 13 * * 1-5"   # 台灣時間 21:30（申報轉讓與法人更正傍晚後才齊）
   workflow_dispatch:
     inputs:
       date:
-        description: 日期 YYYY-MM-DD（留空＝今天，台灣時間）
+        description: 日期 YYYY-MM-DD（留空＝今天；台灣時間 15:00 前為前一天）
         required: false
       backfill:
         description: 回補起日 YYYY-MM-DD（從此日回補到 date）

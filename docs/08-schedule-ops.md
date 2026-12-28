@@ -3,7 +3,7 @@
 ## 每月時程（台灣時間）
 | 時間 | 工作 | 執行者 |
 |---|---|---|
-| 每個交易日 16:40 | 每日追蹤＋全市場事前轉讓日報 | GitHub Actions `daily.yml` |
+| 每個交易日 21:30 | 每日追蹤＋全市場事前轉讓日報 | GitHub Actions `daily.yml` |
 | 每月 10 日 16:50 | 早鳥初篩（預覽名單） | GitHub Actions `early.yml` |
 | 每月 16 日 16:25 | 完整月報、逐人分析、選股、更新 current.json | GitHub Actions `monthly.yml` |
 | 每月 16 日 17:30 | 讀 repo 結果 → 上傳 Drive、推播月報摘要 | Claude 雲端排程（不需 MY 電腦） |
@@ -11,7 +11,7 @@
 | 入選後第 60 個交易日 | 結案、寫入回測 | `daily.yml` 內處理 |
 
 ## cron（GitHub Actions 用 UTC）
-- daily：`40 8 * * 1-5`（16:40 台灣）
+- daily：`30 13 * * 1-5`（21:30 台灣；2026-12-28 由 16:40 改）
 - early：`50 8 10 * *`
 - monthly：`25 8 16 * *`
 - 若 10、16 日遇週末或連假：仍執行（月報資料不受交易日影響），股價用前一交易日。

@@ -19,7 +19,7 @@
 | 10 日早鳥初篩 | ✅ 上線（2027-01-10 首次） |
 | 上櫃 | ✅ 2026-12-21 納入，與上市**分開**選股、追蹤、回測與網頁；2027-01 起每月產出 |
 | 網站與下載 | ✅ in-sider.pages.dev（Cloudflare Pages，repo 根目錄為輸出；`index.html` 導向 `site/`） |
-| GitHub Actions | ✅ `daily.yml`（交易日 16:40）、`early.yml`（10 日 16:50）、`monthly.yml`（16 日 16:25）；境外 IP 實測可直連證交所、櫃買中心、觀測站 |
+| GitHub Actions | ✅ `daily.yml`（交易日 21:30）、`early.yml`（10 日 16:50）、`monthly.yml`（16 日 16:25）；境外 IP 實測可直連證交所、櫃買中心、觀測站 |
 | 補跑排程 | ✅ MY 的 Claude 排程「7 站資料更新觸發」20:43／21:17 會觸發 `daily.yml`（當日已有資料自動跳過） |
 | 舊的每月 16 日 Chrome 排程 | 🟡 仍開著；2027-02-17 會提醒 MY 決定改為讀本 repo 結果或停用 |
 | 逆勢程度（docs/03 第 7 點） | ⬜ 待每日行情累積後實作 |
@@ -61,7 +61,7 @@
 
 ```
 GitHub Actions（台灣時間）
- ├─ daily.yml   交易日 16:40 ─ 上市＋上櫃收盤／法人／指數、事前轉讓日報（SY＋OY）
+ ├─ daily.yml   交易日 21:30 ─ 上市＋上櫃收盤／法人／指數、事前轉讓日報（SY＋OY）
  │                             → data/daily/*.csv、data/transfers/*.csv、data/backtest/trades.csv、reports/backtest_summary*.json
  ├─ early.yml   每月 10 日    ─ 上市、上櫃各自的預覽名單 → data/early/YYYY-MM[-otc].json
  ├─ monthly.yml 每月 16 日    ─ 上市、上櫃依序：跌深池 → 候選池 → 逐人分析 → 評分 → 選股

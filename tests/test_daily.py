@@ -114,3 +114,12 @@ def test_backtest_summary(tmp_path):
     assert s["groups"]["風險訊號"]["有設質上升或市場賣出"]["5d"]["n"] == 1
     assert s["groups"]["群聚"].startswith("資料暫缺")
     assert s["overall"]["20d"] == {"n": 0}
+
+
+def test_data_day_after_midnight():
+    """排程延遲到隔天凌晨時，要抓的是前一個交易日。"""
+    import datetime as dt
+    from insider.util import data_day
+    assert data_day(dt.datetime(2026, 12, 23, 0, 7)) == dt.date(2026, 12, 22)
+    assert data_day(dt.datetime(2026, 12, 26, 1, 30)) == dt.date(2026, 12, 25)   # 週六凌晨 → 週五
+    assert data_day(dt.datetime(2026, 12, 22, 16, 40)) == dt.date(2026, 12, 22)

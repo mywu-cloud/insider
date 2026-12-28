@@ -25,7 +25,7 @@ from pathlib import Path
 from .http import Client, FetchError
 from .markets import MARKETS, market_of
 from .sources import mops, tpex, twse
-from .util import DATA, now_tw, parse_date
+from .util import DATA, data_day, now_tw, parse_date
 
 log = logging.getLogger("insider.daily")
 
@@ -325,7 +325,7 @@ def _write_log(paths: Paths, date: str, status: dict, stats: list):
 
 def main(argv=None) -> int:
     ap = argparse.ArgumentParser(description="每日追蹤")
-    ap.add_argument("--date", help="YYYY-MM-DD，預設今天（台灣時間）")
+    ap.add_argument("--date", help="YYYY-MM-DD，預設今天；台灣時間 15:00 前為前一天")
     ap.add_argument("--backfill", help="從此日回補到 --date（含）")
     ap.add_argument("--raw-dir", help="原始回應目錄（離線／備援）")
     ap.add_argument("--offline", action="store_true", help="只讀 --raw-dir，不連網")
@@ -334,7 +334,7 @@ def main(argv=None) -> int:
     a = ap.parse_args(argv)
     logging.basicConfig(level=logging.INFO, format="%(message)s")
 
-    end = parse_date(a.date) if a.date else now_tw().date()
+    end = parse_date(a.date) if a.date else data_day()
     start = parse_date(a.backfill) if a.backfill else end
     paths = Paths(Path(a.data_dir))
     rc = 0

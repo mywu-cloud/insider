@@ -21,6 +21,11 @@ MY 現有的 Claude 排程（每個交易日 20:43、21:17）已在用 `gh workf
 - 三個 workflow 都要支援 `workflow_dispatch`（參數：`date`、`month`、`backfill`）。
 - 請 MY 把 `mywu-cloud/insider` 的 `daily.yml` 加入那兩個觸發排程（作為補跑）；workflow 要能偵測「當日資料已存在」而直接結束，避免重複。
 
+### 排程跨過午夜（2026-12-28 修正）
+2026-12-22 的每日追蹤缺漏：12/22 的內建排程延遲到 12/23 00:07 才執行，程式以「今天」（12/23，尚未開盤）判定為非交易日。
+修正後，沒指定日期且在台灣時間 15:00 前執行時，改抓前一天（`util.data_day`）。
+漏掉較早的日子時，後面各日的 `day_n` 會少算，補抓必須連同之後的日子一起重算：`--backfill 漏掉的日期 --date 最新日期 --force`。
+
 ## 與現有 Claude 排程的關係
 - 現有排程「台股跌深＋內部人加碼精選20檔（每月16日 16:25）」目前用 MY 的 Chrome 直接抓資料、在雲端產出報表。
 - 本 repo 的 `monthly.yml` 穩定運作 2 期後，把該排程改為：讀取本 repo `data/picks/current.json`、`reports/*.xlsx`、`site/index.html` → 上傳 Drive → 推播摘要。**改排程由 MY 決定**。

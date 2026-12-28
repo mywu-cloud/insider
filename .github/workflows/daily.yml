@@ -6,7 +6,7 @@ on:
   workflow_dispatch:
     inputs:
       date:
-        description: 日期 YYYY-MM-DD（留空＝今天，台灣時間）
+        description: 日期 YYYY-MM-DD（留空＝今天；台灣時間 15:00 前為前一天）
         required: false
       backfill:
         description: 回補起日 YYYY-MM-DD（從此日回補到 date）

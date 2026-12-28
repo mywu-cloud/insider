@@ -65,3 +65,10 @@ def sign_from_html(s: str) -> int:
 
 def now_tw() -> dt.datetime:
     return dt.datetime.now(TZ_TW)
+
+
+def data_day(now: dt.datetime | None = None) -> dt.date:
+    """每日追蹤沒指定日期時要抓哪一天：台灣時間 15:00 前視為前一天。
+    GitHub 排程常延遲數小時、跨過午夜才執行；直接用「今天」會抓到還沒開盤的日子而漏掉前一交易日。"""
+    now = now or now_tw()
+    return (now - dt.timedelta(days=1)).date() if now.hour < 15 else now.date()

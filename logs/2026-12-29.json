@@ -1,0 +1,66 @@
+[
+ {
+  "date": "2026-12-29",
+  "job": "daily",
+  "started_at": "2026-12-30T04:55:05+08:00",
+  "mi_rows": 1406,
+  "transfers_L": 44,
+  "transfers_O": 5,
+  "tpex_rows": 1028,
+  "result": "ok",
+  "tracked": 40,
+  "trades_open": 40,
+  "sec": 10.8,
+  "requests": [
+   {
+    "key": "2026-12-29/MI_INDEX.json",
+    "source": "net",
+    "ok": true,
+    "status": 200,
+    "sec": 1.32
+   },
+   {
+    "key": "2026-12-29/T86.json",
+    "source": "net",
+    "ok": true,
+    "status": 200,
+    "sec": 0.26
+   },
+   {
+    "key": "2026-12-29/t56sb12_SY.html",
+    "source": "net",
+    "ok": true,
+    "status": 200,
+    "sec": 0.98
+   },
+   {
+    "key": "2026-12-29/t56sb12_OY.html",
+    "source": "net",
+    "ok": true,
+    "status": 200,
+    "sec": 0.77
+   },
+   {
+    "key": "2026-12/tpex_index_2026-12-29.json",
+    "source": "net",
+    "ok": true,
+    "status": 200,
+    "sec": 0.52
+   },
+   {
+    "key": "2026-12-29/tpex_quotes.json",
+    "source": "net",
+    "ok": true,
+    "status": 200,
+    "sec": 3.92
+   },
+   {
+    "key": "2026-12-29/tpex_insti.json",
+    "source": "net",
+    "ok": true,
+    "status": 200,
+    "sec": 0.77
+   }
+  ]
+ }
+]

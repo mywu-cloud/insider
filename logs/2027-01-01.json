@@ -28,5 +28,20 @@
     "sec": 0.96
    }
   ]
+ },
+ {
+  "date": "2027-01-01",
+  "job": "daily",
+  "started_at": "2027-01-02T04:57:51+08:00",
+  "result": "non_trading_day",
+  "requests": [
+   {
+    "key": "2027-01-01/MI_INDEX.json",
+    "source": "net",
+    "ok": true,
+    "status": 200,
+    "sec": 1.13
+   }
+  ]
  }
 ]
